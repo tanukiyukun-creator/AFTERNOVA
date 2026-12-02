@@ -837,7 +837,7 @@
 </svg>
     <div class="title-subtitle">THE WORLD WENT QUIET</div>
     <div class="title-chapter">CHAPTER 01 / THE MORNING THAT NEVER CAME</div>
-    <button id="start" type="button" class="primary-button" onclick="window.AFTERNOVA_BOOT && window.AFTERNOVA_BOOT();">BEGIN</button>
+    <button id="start" type="button" class="primary-button" onclick="document.getElementById('title-screen').classList.remove('active');document.getElementById('prologue-screen').classList.add('active');return false;" onpointerdown="document.getElementById('title-screen').classList.remove('active');document.getElementById('prologue-screen').classList.add('active');">BEGIN</button>
   </div>
   <div class="legacy-title-menu" aria-hidden="true">
     <div class="title-menu-item selected" data-idx="0"><span>BEGIN</span></div>
