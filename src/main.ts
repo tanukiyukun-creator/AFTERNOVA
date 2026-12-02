@@ -12,11 +12,11 @@ app.innerHTML = `
   <section id="title" class="scene title">
     <canvas id="title-canvas" class="scene-canvas"></canvas>
     <div class="title-overlay">
-      <div class="title-kicker">AN ORIGINAL RPG / 01:17 AM</div>
+      <div class="title-kicker">A STORY IN THE QUIET</div>
       <h1>AFTERNOVA</h1>
       <p>THE WORLD WENT QUIET</p>
       <button id="start" class="primary-button">BEGIN</button>
-      <div class="title-foot">A STORY ABOUT THE THINGS WE HEAR WHEN EVERYTHING ELSE STOPS.</div>
+      <div class="title-foot">PRESS ENTER</div>
     </div>
   </section>
 
@@ -295,51 +295,36 @@ function drawTitle(now:number) {
   const scale = resizeCanvas(titleCanvas, 1600, 900);
   titleCtx.setTransform(scale.sx,0,0,scale.sy,0,0);
   const c = titleCtx;
-  const g = c.createLinearGradient(0,0,0,900);
-  g.addColorStop(0,"#070a16"); g.addColorStop(.48,"#182442"); g.addColorStop(.78,"#756275"); g.addColorStop(1,"#171923");
-  c.fillStyle=g; c.fillRect(0,0,1600,900);
 
-  const moon = c.createRadialGradient(1220,210,15,1220,210,150);
-  moon.addColorStop(0,"rgba(255,255,255,.95)");
-  moon.addColorStop(.28,"rgba(218,226,255,.75)");
-  moon.addColorStop(1,"rgba(170,185,255,0)");
-  c.fillStyle=moon; c.fillRect(1040,30,360,360);
+  // Restrained pixel-RPG title screen: black field, hard edges, sparse stars.
+  c.fillStyle = "#000";
+  c.fillRect(0,0,1600,900);
 
-  for (let i=0;i<90;i++) {
-    const x=(i*193)%1600;
-    const y=(i*83)%560;
-    const pulse=.35+.25*Math.sin(now/900+i);
-    c.fillStyle=`rgba(238,242,255,${pulse})`;
-    c.fillRect(x,y,1.5,1.5);
+  const twinkle = Math.floor(now / 180) % 3;
+  for (let i=0; i<54; i++) {
+    const x = (i * 277 + 41) % 1600;
+    const y = (i * 113 + 23) % 690;
+    const size = i % 11 === twinkle ? 3 : 2;
+    c.fillStyle = i % 7 === 0 ? "#fff" : "#777";
+    c.fillRect(x,y,size,size);
   }
 
-  c.fillStyle="#20263a";
-  c.beginPath();
-  c.moveTo(0,600);
-  for(let x=0;x<=1600;x+=80) {
-    const h=80+(x*17%120);
-    c.lineTo(x,600-h);
-    c.lineTo(x+48,600-h);
-  }
-  c.lineTo(1600,900); c.lineTo(0,900); c.closePath(); c.fill();
+  // Original emblem beneath the logo.
+  const cx = 800;
+  const cy = 620;
+  c.fillStyle = "#fff";
+  c.fillRect(cx-34,cy-3,68,6);
+  c.fillRect(cx-3,cy-34,6,68);
+  c.fillStyle = "#000";
+  c.fillRect(cx-16,cy-16,32,32);
+  c.fillStyle = "#fff";
+  c.fillRect(cx-2,cy-2,4,4);
 
-  c.fillStyle="#0c1019";
-  c.fillRect(0,700,1600,200);
-  for(let x=0;x<1600;x+=115) {
-    c.fillRect(x,650-(x%70),52,250);
-  }
-
-  c.strokeStyle="rgba(220,225,255,.08)";
-  c.lineWidth=2;
-  c.beginPath(); c.moveTo(0,690); c.quadraticCurveTo(600,570,1600,655); c.stroke();
-  c.beginPath(); c.moveTo(0,735); c.quadraticCurveTo(650,600,1600,710); c.stroke();
-
-  const vignette=c.createRadialGradient(800,420,150,800,450,850);
-  vignette.addColorStop(0,"rgba(0,0,0,0)");
-  vignette.addColorStop(1,"rgba(0,0,0,.72)");
-  c.fillStyle=vignette; c.fillRect(0,0,1600,900);
+  const drift = Math.sin(now / 1200) * 3;
+  c.fillStyle = "#fff";
+  c.fillRect(118,735+drift,4,4);
+  c.fillRect(1482,735-drift,4,4);
 }
-
 function drawIntro(now:number) {
   const scale = resizeCanvas(introCanvas,1600,900);
   introCtx.setTransform(scale.sx,0,0,scale.sy,0,0);
