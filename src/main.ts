@@ -331,68 +331,75 @@ function drawWorld(now:number) {
   const c=worldCtx;
   c.clearRect(0,0,1600,900);
 
-  const wall=c.createLinearGradient(0,0,0,520);
-  wall.addColorStop(0,"#6c6873"); wall.addColorStop(.65,"#877d86"); wall.addColorStop(1,"#514c55");
-  c.fillStyle=wall; c.fillRect(0,0,1600,520);
-  c.fillStyle="#302d35"; c.fillRect(0,520,1600,380);
+  // True top-down room view: the camera looks straight down at the room,
+  // with flat pixel-art shapes and no perspective horizon.
+  c.fillStyle="#08090d";
+  c.fillRect(0,0,1600,900);
 
-  const warm=c.createRadialGradient(1080,180,20,1080,180,650);
-  warm.addColorStop(0,"rgba(255,223,188,.19)"); warm.addColorStop(1,"rgba(255,223,188,0)");
-  c.fillStyle=warm; c.fillRect(0,0,1600,900);
+  // Room floor.
+  c.fillStyle="#9a8f8a";
+  c.fillRect(110,115,1380,700);
+  c.fillStyle="#a79b94";
+  c.fillRect(130,135,1340,660);
 
-  // window
-  const wx=1080,wy=92,ww=420,wh=350;
-  c.fillStyle="#25242b"; c.shadowColor="rgba(0,0,0,.5)"; c.shadowBlur=34; c.fillRect(wx-10,wy-10,ww+20,wh+20); c.shadowBlur=0;
-  const sky=c.createLinearGradient(0,wy,0,wy+wh);
-  sky.addColorStop(0,"#627a9b"); sky.addColorStop(.64,"#c3a4a6"); sky.addColorStop(1,"#696873");
-  c.fillStyle=sky; c.fillRect(wx,wy,ww,wh);
-  c.fillStyle="#292b34";
-  const buildings=[[0,244,58,106],[70,188,72,162],[155,252,64,98],[236,165,83,185],[332,226,70,124],[411,180,48,170]];
-  buildings.forEach((b,i)=>{c.fillStyle=i%2?"#333641":"#252731";c.fillRect(wx+b[0],wy+b[1],b[2],b[3]);});
-  c.fillStyle="#292832"; c.fillRect(wx+ww/2-2,wy,4,wh); c.fillRect(wx,wy+205,ww,4);
-  c.fillStyle="rgba(255,255,255,.12)";
-  c.beginPath(); c.moveTo(wx+20,wy); c.lineTo(wx+130,wy); c.lineTo(wx+45,wy+wh); c.lineTo(wx-5,wy+wh); c.closePath(); c.fill();
-  c.strokeStyle="rgba(255,255,255,.16)"; c.lineWidth=2; c.strokeRect(wx,wy,ww,wh);
+  // Subtle floor boards / tiles, deliberately sparse.
+  c.strokeStyle="rgba(42,36,40,.12)";
+  c.lineWidth=2;
+  for(let x=130;x<=1470;x+=100){ c.beginPath(); c.moveTo(x,135); c.lineTo(x,795); c.stroke(); }
+  for(let y=135;y<=795;y+=100){ c.beginPath(); c.moveTo(130,y); c.lineTo(1470,y); c.stroke(); }
 
-  // art
-  c.fillStyle="#3b373f"; c.fillRect(740,145,200,175);
-  c.save(); c.translate(840,232); c.rotate(-.035);
-  const art=c.createLinearGradient(-85,-75,85,75);
-  art.addColorStop(0,"#c7b6a4"); art.addColorStop(.52,"#74778b"); art.addColorStop(1,"#303441");
-  c.fillStyle=art; c.fillRect(-82,-72,164,144); c.strokeStyle="#211f25"; c.lineWidth=8; c.strokeRect(-82,-72,164,144); c.restore();
+  // Walls and doorway.
+  c.fillStyle="#38343a";
+  c.fillRect(110,115,1380,22);
+  c.fillRect(110,793,1380,22);
+  c.fillRect(110,115,22,700);
+  c.fillRect(1468,115,22,700);
+  c.fillStyle="#211f25";
+  c.fillRect(720,793,160,22);
 
-  // ceiling lamp
-  c.fillStyle="rgba(255,228,188,.2)"; c.beginPath(); c.ellipse(850,65,100,25,0,0,Math.PI*2); c.fill();
-  c.fillStyle="#ead6b8"; c.beginPath(); c.ellipse(850,62,64,12,0,0,Math.PI*2); c.fill();
+  // Window viewed from above: frame + glass + city blocks.
+  const wx=1020,wy=155,ww=390,wh=170;
+  c.fillStyle="#272a34"; c.fillRect(wx-12,wy-12,ww+24,wh+24);
+  c.fillStyle="#64748a"; c.fillRect(wx,wy,ww,wh);
+  c.fillStyle="#8795a6"; c.fillRect(wx+12,wy+12,ww-24,wh-24);
+  c.fillStyle="#3c4350";
+  for(let i=0;i<6;i++) c.fillRect(wx+24+i*58,wy+35+(i%2)*18,42,wh-70);
+  c.fillStyle="#252832"; c.fillRect(wx+ww/2-3,wy,6,wh); c.fillRect(wx,wy+wh/2-3,ww,6);
 
-  // desk
-  const dx=150,dy=575,dw=470;
-  c.fillStyle="#3a2e30"; c.fillRect(dx+38,dy+40,25,250); c.fillRect(dx+dw-63,dy+40,25,250);
-  c.fillStyle="#634a42"; rounded(c,dx,dy,dw,48,3); c.fill();
-  c.fillStyle="#8b6756"; c.fillRect(dx+8,dy+8,dw-16,9);
-  c.fillStyle="#463638"; rounded(c,dx+52,dy+65,dw-104,135,6); c.fill();
-  c.fillStyle="#a99a8c"; c.fillRect(dx+94,dy+82,190,58);
-  c.fillStyle="#25242a"; c.fillRect(dx+330,dy+86,55,48);
-  c.fillStyle="#d9c9b6"; c.fillRect(dx+135,dy+78,100,64); c.strokeStyle="#80766e"; c.strokeRect(dx+135,dy+78,100,64);
-  c.fillStyle="#5a4a45"; c.fillRect(dx+155,dy+94,55,3); c.fillRect(dx+155,dy+107,40,3);
+  // Desk at the top-down angle: tabletop, drawers, paper and monitor.
+  const dx=210,dy=185,dw=570,dh=175;
+  c.fillStyle="#4b3835"; c.fillRect(dx,dy,dw,dh);
+  c.fillStyle="#6b5148"; c.fillRect(dx+10,dy+10,dw-20,dh-20);
+  c.fillStyle="#2d292e"; c.fillRect(dx+55,dy+38,180,75);
+  c.fillStyle="#bcb1a6"; c.fillRect(dx+330,dy+42,125,70);
+  c.fillStyle="#292a30"; c.fillRect(dx+342,dy+54,101,46);
+  c.fillStyle="#e7ded2"; c.fillRect(dx+125,dy+38,100,72);
+  c.strokeStyle="#827970"; c.strokeRect(dx+125,dy+38,100,72);
+  c.fillStyle="#70665f"; c.fillRect(dx+145,dy+54,58,3); c.fillRect(dx+145,dy+68,43,3);
 
-  // bed
-  const bx=1000,by=545,bw=505,bh=235;
-  c.fillStyle="#514b54"; rounded(c,bx,by,bw,64,8); c.fill();
-  c.fillStyle="#dcd5da"; rounded(c,bx+10,by+52,bw-20,bh-52,8); c.fill();
-  const blanket=c.createLinearGradient(bx,by+60,bx+bw,by+bh);
-  blanket.addColorStop(0,"#e3dce1"); blanket.addColorStop(.55,"#b5adb5"); blanket.addColorStop(1,"#817a84");
-  c.fillStyle=blanket; rounded(c,bx+8,by+56,bw-16,bh-56,8); c.fill();
-  c.strokeStyle="#4c4750"; c.lineWidth=5; c.stroke();
-  c.fillStyle="#f0ebeb"; rounded(c,bx+38,by+76,150,72,12); c.fill();
+  // Bed, viewed from directly above.
+  const bx=875,by=465,bw=500,bh=285;
+  c.fillStyle="#514a54"; c.fillRect(bx,by,bw,bh);
+  c.fillStyle="#ded8dd"; c.fillRect(bx+16,by+16,bw-32,bh-32);
+  c.fillStyle="#b8b1ba"; c.fillRect(bx+18,by+105,bw-36,bh-123);
+  c.fillStyle="#eee9e9"; c.fillRect(bx+34,by+32,175,92);
+  c.fillStyle="#8d8790"; c.fillRect(bx+215,by+110,bw-250,3);
+  c.fillStyle="#77717b"; c.fillRect(bx+215,by+145,bw-250,3);
 
-  // floor lines
-  c.strokeStyle="rgba(218,202,183,.09)"; c.lineWidth=2;
-  for(let x=0;x<1600;x+=150){c.beginPath();c.moveTo(x,520);c.lineTo(x+70,900);c.stroke();}
+  // Small rug.
+  c.fillStyle="#6d6268"; c.fillRect(420,500,300,170);
+  c.fillStyle="#8a7e83"; c.fillRect(438,518,264,134);
 
-  // interaction glow
+  // Nightstand.
+  c.fillStyle="#594640"; c.fillRect(790,430,72,90);
+  c.fillStyle="#8b6b5e"; c.fillRect(802,442,48,30);
+  c.fillStyle="#d7c7aa"; c.fillRect(814,482,24,14);
+
+  // Interaction points.
   const pulse=.55+.45*Math.sin(now/700);
-  c.fillStyle=`rgba(255,235,190,${.07*pulse})`; c.beginPath(); c.arc(370,675,42,0,Math.PI*2); c.fill();
+  c.fillStyle=`rgba(255,235,190,${.06*pulse})`;
+  c.beginPath(); c.arc(365,330,38,0,Math.PI*2); c.fill();
+  c.beginPath(); c.arc(1120,600,42,0,Math.PI*2); c.fill();
 
   drawPlayer(c,now);
 }
