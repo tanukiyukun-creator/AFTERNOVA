@@ -298,25 +298,25 @@ function drawPixelLogo(
   y: number,
   scale: number,
 ) {
-  // Solid bitmap lettering. No per-cell highlights or checker texture:
-  // adjacent pixels deliberately merge into large continuous letter shapes.
+  // Bold, solid bitmap lettering. The logo should read as one strong white mark,
+  // not as a collection of decorative tiles.
   const glyphs: Record<string, string[]> = {
-    A:["0011100","0111110","1100011","1100011","1111111","1100011","1100011"],
-    F:["1111111","1111111","1100000","1111100","1111100","1100000","1100000"],
-    T:["1111111","1111111","0011100","0011100","0011100","0011100","0011100"],
-    E:["1111111","1111111","1100000","1111110","1111110","1100000","1111111"],
-    R:["1111110","1111111","1100011","1111110","1111100","1101100","1100110"],
-    N:["1100011","1110011","1111011","1111111","1101111","1100111","1100011"],
-    O:["0111110","1111111","1100011","1100011","1100011","1111111","0111110"],
-    V:["1100011","1100011","1100011","1100011","0110110","0110110","0011100"],
+    A:["0111110","1111111","1110111","1100011","1111111","1111111","1100011"],
+    F:["1111111","1111111","1110000","1111110","1111110","1110000","1110000"],
+    T:["1111111","1111111","1111111","0011100","0011100","0011100","0011100"],
+    E:["1111111","1111111","1110000","1111110","1111110","1110000","1111111"],
+    R:["1111110","1111111","1110011","1111110","1111100","1111110","1110011"],
+    N:["1110011","1111011","1111111","1111111","1101111","1100111","1100011"],
+    O:["0111110","1111111","1110011","1110011","1110011","1111111","0111110"],
+    V:["1110011","1110011","1110011","1110011","1111111","0111110","0011100"],
   };
 
-  const shadow="#555";
-  const white="#f5f5f5";
-  const gap=scale*1.15;
+  const shadow="#4a4a4a";
+  const white="#ffffff";
+  const gap=scale*0.8;
   let cursor=x;
 
-  // One continuous shadow layer.
+  // Heavy offset shadow.
   for(const ch of text){
     const g=glyphs[ch];
     if(!g){cursor+=scale*8;continue;}
@@ -324,15 +324,14 @@ function drawPixelLogo(
       for(let col=0;col<g[row].length;col++){
         if(g[row][col]==="1"){
           c.fillStyle=shadow;
-          c.fillRect(Math.round(cursor+col*scale+scale*0.45),Math.round(y+row*scale+scale*0.45),scale,scale);
+          c.fillRect(Math.round(cursor+col*scale+scale*0.55),Math.round(y+row*scale+scale*0.55),scale,scale);
         }
       }
     }
     cursor+=scale*8+gap;
   }
 
-  // Main face. Keep the bitmap perfectly flat so it reads as a logo,
-  // rather than a field of square tiles.
+  // Pure white face. No texture, chips, checker pattern, or internal decoration.
   cursor=x;
   for(const ch of text){
     const g=glyphs[ch];
@@ -347,25 +346,6 @@ function drawPixelLogo(
     }
     cursor+=scale*8+gap;
   }
-
-  // A few larger notches on the outside silhouette, rather than tiny squares.
-  c.fillStyle="#bcbcbc";
-  const notch=scale*0.42;
-  c.fillRect(x+scale*2,y,notch,notch);
-  c.fillRect(x+scale*7,y+scale*6,notch,notch);
-  c.fillRect(x+scale*8*2,y+scale*2,notch,notch);
-  c.fillRect(x+scale*8*5,y+scale*6,notch,notch);
-
-  // Original four-pixel core mark, integrated into the logo.
-  const coreX=x+scale*8*4+gap*4+scale*2.25;
-  const coreY=y+scale*2.0;
-  c.fillStyle="#df3d45";
-  c.fillRect(coreX,coreY+scale,scale,scale);
-  c.fillRect(coreX+scale,coreY,scale,scale);
-  c.fillRect(coreX+scale*2,coreY+scale,scale,scale);
-  c.fillRect(coreX+scale,coreY+scale*2,scale,scale);
-  c.fillStyle=white;
-  c.fillRect(coreX+scale,coreY+scale,scale,scale);
 }
 function drawTitle(now:number) {
   const scale = resizeCanvas(titleCanvas, 1600, 900);
