@@ -12,36 +12,36 @@ app.innerHTML = `
   <section id="title" class="scene title">
     <div class="title-overlay">
       
-<svg class="title-logo" viewBox="0 0 1040 180" role="img" aria-label="AFTERNOVA" shape-rendering="crispEdges">
+<svg class="title-logo" viewBox="0 0 1000 180" role="img" aria-label="AFTERNOVA" shape-rendering="crispEdges">
   <g fill="#fff">
-    <!-- Pixel-built glyphs: deliberately chunky 8px cells, with no background pattern. -->
+    <!-- Fine 6px pixel grid: smaller blocks, more detailed letter silhouettes. -->
     <g transform="translate(0 0)">
-      <rect x="0" y="40" width="24" height="140"/><rect x="24" y="16" width="72" height="24"/><rect x="96" y="40" width="24" height="140"/>
-      <rect x="24" y="88" width="72" height="24"/>
+      <rect x="0" y="48" width="18" height="132"/><rect x="18" y="24" width="72" height="24"/><rect x="90" y="48" width="18" height="132"/>
+      <rect x="18" y="84" width="72" height="18"/><rect x="24" y="30" width="60" height="12"/>
     </g>
-    <g transform="translate(130 0)">
-      <rect x="0" y="16" width="96" height="32"/><rect x="0" y="48" width="32" height="132"/><rect x="32" y="88" width="64" height="28"/>
+    <g transform="translate(124 0)">
+      <rect x="0" y="24" width="90" height="24"/><rect x="0" y="48" width="24" height="132"/><rect x="24" y="84" width="66" height="18"/>
     </g>
-    <g transform="translate(236 0)">
-      <rect x="0" y="16" width="96" height="32"/><rect x="32" y="48" width="32" height="132"/>
+    <g transform="translate(230 0)">
+      <rect x="0" y="24" width="90" height="24"/><rect x="33" y="48" width="24" height="132"/>
     </g>
-    <g transform="translate(342 0)">
-      <rect x="0" y="16" width="96" height="32"/><rect x="0" y="48" width="32" height="132"/><rect x="32" y="88" width="56" height="28"/><rect x="32" y="148" width="64" height="32"/>
+    <g transform="translate(336 0)">
+      <rect x="0" y="24" width="90" height="24"/><rect x="0" y="48" width="24" height="132"/><rect x="24" y="84" width="60" height="18"/><rect x="24" y="156" width="66" height="24"/>
     </g>
-    <g transform="translate(448 0)">
-      <rect x="0" y="16" width="32" height="164"/><rect x="32" y="16" width="56" height="28"/><rect x="88" y="40" width="28" height="56"/><rect x="56" y="88" width="32" height="28"/><rect x="72" y="116" width="28" height="64"/>
+    <g transform="translate(442 0)">
+      <rect x="0" y="24" width="24" height="156"/><rect x="24" y="24" width="54" height="18"/><rect x="78" y="42" width="24" height="60"/><rect x="48" y="84" width="42" height="18"/><rect x="66" y="102" width="24" height="78"/>
     </g>
-    <g transform="translate(566 0)">
-      <rect x="0" y="16" width="32" height="164"/><rect x="32" y="48" width="32" height="52"/><rect x="64" y="88" width="32" height="92"/><rect x="96" y="16" width="32" height="164"/>
+    <g transform="translate(548 0)">
+      <rect x="0" y="24" width="24" height="156"/><rect x="24" y="48" width="24" height="48"/><rect x="48" y="78" width="24" height="48"/><rect x="72" y="102" width="24" height="78"/><rect x="96" y="24" width="24" height="156"/>
     </g>
-    <g transform="translate(696 0)">
-      <rect x="0" y="16" width="96" height="32"/><rect x="0" y="48" width="32" height="104"/><rect x="64" y="48" width="32" height="104"/><rect x="0" y="148" width="96" height="32"/>
+    <g transform="translate(674 0)">
+      <rect x="0" y="24" width="90" height="24"/><rect x="0" y="48" width="24" height="108"/><rect x="66" y="48" width="24" height="108"/><rect x="0" y="156" width="90" height="24"/>
     </g>
-    <g transform="translate(802 0)">
-      <rect x="0" y="16" width="32" height="56"/><rect x="64" y="16" width="32" height="56"/><rect x="16" y="72" width="64" height="32"/><rect x="32" y="104" width="32" height="76"/>
+    <g transform="translate(780 0)">
+      <rect x="0" y="24" width="24" height="54"/><rect x="66" y="24" width="24" height="54"/><rect x="12" y="72" width="66" height="18"/><rect x="33" y="90" width="24" height="90"/>
     </g>
-    <g transform="translate(908 0)">
-      <rect x="0" y="40" width="24" height="140"/><rect x="24" y="16" width="72" height="24"/><rect x="96" y="40" width="24" height="140"/><rect x="24" y="88" width="72" height="24"/>
+    <g transform="translate(886 0)">
+      <rect x="0" y="48" width="18" height="132"/><rect x="18" y="24" width="72" height="24"/><rect x="90" y="48" width="18" height="132"/><rect x="18" y="84" width="72" height="18"/>
     </g>
   </g>
 </svg>
