@@ -74,7 +74,7 @@ let battleHeartX=600;
 let battleHeartY=500;
 let battleLast=performance.now();
 const battleKeys=new Set<string>();
-const battleBullets:Array<{x:number;y:number;vx:number;vy:number;r:number;life:number;kind:number}>=[];
+let battleBullets:Array<{x:number;y:number;vx:number;vy:number;r:number;life:number;kind:number}>=[];
 let playerX=800,playerY=600;
 let moving=false,walkTime=0;
 let lastMoveTime=performance.now();
