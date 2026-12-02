@@ -67,6 +67,14 @@ const screens={title:$("#title"),intro:$("#intro"),world:$("#world"),battle:$("#
 const dialogue=$("#dialogue"),speaker=$("#speaker"),dialogueText=$("#dialogue-text");
 const canvas=$("#game-canvas") as HTMLCanvasElement;
 const ctx=canvas.getContext("2d")!;
+const battleCanvas=$("#battle-canvas") as HTMLCanvasElement;
+const battleCtx=battleCanvas.getContext("2d")!;
+let battleStarted=false;
+let battleHeartX=600;
+let battleHeartY=500;
+let battleLast=performance.now();
+const battleKeys=new Set<string>();
+const battleBullets:Array<{x:number;y:number;vx:number;vy:number;r:number;life:number;kind:number}>=[];
 let playerX=800,playerY=600;
 let moving=false,walkTime=0;
 let lastMoveTime=performance.now();
