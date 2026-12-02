@@ -248,3 +248,99 @@ button{font:inherit;color:inherit;cursor:pointer}
   .title-chapter{font-size:7px;letter-spacing:.1em}
   .primary-button{margin-top:36px;height:46px;font-size:12px}
 }
+
+
+/* Intro: stripped-down monochrome pixel-RPG chapter card. */
+#intro{
+  background:#000!important;
+  image-rendering:pixelated;
+}
+#intro .intro-vignette{
+  position:absolute;
+  inset:0;
+  pointer-events:none;
+  background:radial-gradient(circle at 50% 42%,rgba(255,255,255,.025),transparent 48%);
+}
+#intro .intro-card{
+  width:min(760px,88vw);
+  text-align:center;
+  color:#fff;
+  font-family:"Courier New",monospace;
+  filter:none;
+}
+#intro .chapter{
+  color:#fff;
+  font-size:12px;
+  font-weight:700;
+  letter-spacing:.32em;
+  margin-bottom:34px;
+}
+#intro .intro-card:after{
+  display:none;
+}
+#intro .intro-card h2{
+  color:#fff;
+  font-family:"Courier New",monospace;
+  font-size:clamp(34px,6vw,72px);
+  font-weight:700;
+  letter-spacing:.03em;
+  line-height:1;
+  margin:0;
+  text-shadow:none;
+}
+#intro .intro-card h2 em{
+  display:block;
+  margin-top:10px;
+  color:#fff;
+  font-size:.58em;
+  font-weight:700;
+  letter-spacing:.08em;
+}
+#intro .intro-rule{
+  width:86px;
+  height:2px;
+  margin:34px auto 28px;
+  background:#fff;
+}
+#intro .intro-card p{
+  margin:0 auto 34px;
+  color:#fff;
+  font-family:"Courier New",monospace;
+  font-size:clamp(13px,1.4vw,18px);
+  line-height:1.8;
+  letter-spacing:.08em;
+}
+#intro .text-button{
+  color:#fff;
+  border:0;
+  padding:10px 18px;
+  font-family:"Courier New",monospace;
+  font-size:14px;
+  font-weight:700;
+  letter-spacing:.08em;
+}
+#intro .text-button span{
+  display:inline-block;
+  margin-left:12px;
+  animation:introArrow .8s steps(2,end) infinite;
+}
+#intro .intro-hint{
+  position:absolute;
+  left:50%;
+  bottom:34px;
+  transform:translateX(-50%);
+  color:#777;
+  font-family:"Courier New",monospace;
+  font-size:9px;
+  letter-spacing:.18em;
+}
+@keyframes introArrow{
+  50%{transform:translateX(4px);opacity:.45}
+}
+@media(max-width:800px){
+  #intro .intro-card{width:90vw}
+  #intro .chapter{font-size:9px;margin-bottom:26px}
+  #intro .intro-card h2{font-size:clamp(26px,8vw,52px)}
+  #intro .intro-card p{font-size:11px}
+  #intro .text-button{font-size:12px}
+}
