@@ -837,7 +837,7 @@
 </svg>
     <div class="title-subtitle">THE WORLD WENT QUIET</div>
     <div class="title-chapter">CHAPTER 01 / THE MORNING THAT NEVER CAME</div>
-    <button id="start" type="button" class="primary-button" onclick="if(window.beginAFTERNOVA){window.beginAFTERNOVA();}else{document.getElementById('title-screen').classList.remove('active');document.getElementById('prologue-screen').classList.add('active');}">BEGIN</button>
+    <button id="start" type="button" class="primary-button" onclick="window.AFTERNOVA_BOOT && window.AFTERNOVA_BOOT();">BEGIN</button>
   </div>
   <div class="legacy-title-menu" aria-hidden="true">
     <div class="title-menu-item selected" data-idx="0"><span>BEGIN</span></div>
@@ -850,6 +850,38 @@
     <button id="close-help-btn" class="retro-btn">もどる</button>
   </div>
 </div>
+
+<script>
+/* BEGIN boot bridge: independent of the large game script below. */
+window.AFTERNOVA_BOOT = function () {
+    var title = document.getElementById('title-screen');
+    var prologue = document.getElementById('prologue-screen');
+    if (!title || !prologue) return false;
+
+    title.classList.remove('active');
+    prologue.classList.add('active');
+
+    /* Let the full game runtime take over when available. */
+    window.setTimeout(function () {
+        try {
+            if (typeof window.beginAFTERNOVA === 'function') {
+                window.beginAFTERNOVA();
+            }
+        } catch (err) {
+            console.error('AFTERNOVA BEGIN error:', err);
+        }
+    }, 0);
+    return false;
+};
+
+/* Keyboard BEGIN must use the same guaranteed bridge. */
+document.addEventListener('keydown', function (event) {
+    if (event.key === 'Enter' && document.getElementById('title-screen')?.classList.contains('active')) {
+        event.preventDefault();
+        window.AFTERNOVA_BOOT();
+    }
+}, true);
+</script>
 
     <!-- 2. 6幕シネマティック・プロローグ画面 -->
     <div id="prologue-screen" class="screen">
