@@ -1,13 +1,4442 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="ja">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#09070d" />
-  <title>AFTERNOVA</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>AFTERNOVA</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Press+Start+2P&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #000000;
+            --fg-color: #ffffff;
+            --accent-yellow: #ffff00;
+            --accent-orange: #ff8c00;
+            --accent-red: #ff1e1e;
+            --accent-blue: #00d2ff;
+            --accent-green: #00e640;
+            --accent-purple: #d433ff;
+            --hp-green: #00ff00;
+            --hp-red: #ff0000;
+            --font-jp: 'DotGothic16', sans-serif;
+            --font-en: 'Press Start 2P', monospace;
+        }
+
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: #050408;
+            color: var(--fg-color);
+            font-family: var(--font-jp);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            overflow: hidden;
+            touch-action: manipulation;
+        }
+
+        /* メインゲームコンテナ（4:3比率） */
+        #game-wrapper {
+            position: relative;
+            width: 100%;
+            max-width: 960px;
+            aspect-ratio: 4 / 3;
+            background-color: var(--bg-color);
+            border: 4px solid #48425e;
+            box-shadow: 0 0 60px rgba(0, 0, 0, 0.98), 0 0 26px rgba(255, 215, 0, 0.18);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translate(0, 0); }
+            15% { transform: translate(-10px, 6px); }
+            30% { transform: translate(10px, -6px); }
+            45% { transform: translate(-8px, -4px); }
+            60% { transform: translate(8px, 4px); }
+            75% { transform: translate(-4px, 2px); }
+            90% { transform: translate(4px, -2px); }
+        }
+        .shake { animation: shake 0.35s ease-in-out; }
+
+        /* 右上システムツールバー */
+        #top-controls {
+            position: absolute;
+            top: 10px;
+            right: 12px;
+            z-index: 150;
+            display: flex;
+            gap: 8px;
+        }
+        .sys-btn {
+            background: rgba(0, 0, 0, 0.88);
+            color: #fff;
+            border: 2px solid #fff;
+            padding: 4px 10px;
+            font-family: var(--font-jp);
+            font-size: clamp(11px, 1.7vw, 13px);
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+        .sys-btn:hover {
+            border-color: var(--accent-yellow);
+            color: var(--accent-yellow);
+        }
+
+        /* 共通スクリーン */
+        .screen {
+            position: absolute;
+            inset: 0;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background-color: var(--bg-color);
+        }
+        .screen.active { display: flex; }
+
+        /* ================= 1. タイトル画面 ================= */
+        #title-canvas {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            display: block;
+            image-rendering: pixelated;
+        }
+        .title-overlay {
+            position: relative;
+            z-index: 10;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            padding: 32px 24px 26px;
+            pointer-events: none;
+        }
+        .title-header { text-align: center; }
+        .title-logo {
+            font-family: var(--font-en);
+            font-size: clamp(30px, 6vw, 54px);
+            letter-spacing: 5px;
+            color: #ffffff;
+            text-shadow: 0 5px 0 #3a2352, 0 0 24px rgba(255, 215, 0, 0.6);
+            line-height: 1.2;
+        }
+        .title-logo span {
+            color: #ff2424;
+            text-shadow: 0 5px 0 #4a0808, 0 0 22px rgba(255, 0, 0, 0.8);
+        }
+        .title-subtitle {
+            font-family: var(--font-en);
+            font-size: clamp(9px, 1.7vw, 14px);
+            color: #f0dfa8;
+            margin-top: 10px;
+            letter-spacing: 2px;
+            text-shadow: 2px 2px 0 #000;
+        }
+        .title-edition {
+            display: inline-block;
+            margin-top: 6px;
+            padding: 2px 10px;
+            border: 1px solid var(--accent-yellow);
+            color: var(--accent-yellow);
+            font-family: var(--font-en);
+            font-size: clamp(8px, 1.3vw, 11px);
+            background: rgba(0, 0, 0, 0.75);
+        }
+        .title-bottom-box {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+            pointer-events: auto;
+        }
+        #save-preview-box {
+            background: rgba(0, 0, 0, 0.9);
+            border: 2px solid #888;
+            padding: 6px 16px;
+            font-size: clamp(11px, 1.8vw, 14px);
+            color: #ddd;
+            display: none;
+            gap: 14px;
+        }
+        #save-preview-box.visible { display: flex; }
+        .title-menu {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            background: rgba(0, 0, 0, 0.9);
+            border: 3px solid #fff;
+            padding: 14px 32px;
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.95);
+        }
+        .title-menu-item {
+            font-size: clamp(15px, 2.6vw, 21px);
+            color: #fff;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 2px 6px;
+        }
+        .title-menu-item.disabled { color: #666; cursor: not-allowed; }
+        .title-menu-item.selected { color: var(--accent-yellow); }
+        .title-menu-item .soul-cursor { color: var(--accent-red); visibility: hidden; font-size: 18px; }
+        .title-menu-item.selected .soul-cursor { visibility: visible; }
+
+        /* 操作説明モーダル */
+        #title-help-modal {
+            position: absolute;
+            inset: 8% 10%;
+            z-index: 40;
+            background: #000;
+            border: 4px solid #fff;
+            padding: 20px 26px;
+            display: none;
+            flex-direction: column;
+            justify-content: space-between;
+            pointer-events: auto;
+            box-shadow: 0 0 0 200px rgba(0,0,0,0.85);
+        }
+        #title-help-modal.active { display: flex; }
+        .help-title {
+            color: var(--accent-yellow);
+            font-size: clamp(17px, 2.8vw, 22px);
+            border-bottom: 2px solid #444;
+            padding-bottom: 6px;
+            margin-bottom: 8px;
+        }
+        .help-body {
+            font-size: clamp(12px, 2vw, 15px);
+            line-height: 1.7;
+            color: #eee;
+        }
+
+        /* ================= 2. 6幕プロローグ画面 ================= */
+        #prologue-screen {
+            padding: 24px 36px;
+            justify-content: space-between;
+            background: #000;
+        }
+        #prologue-act-label {
+            font-family: var(--font-en);
+            font-size: clamp(10px, 1.7vw, 13px);
+            color: var(--accent-yellow);
+            letter-spacing: 2px;
+        }
+        #prologue-canvas {
+            width: 76%;
+            max-width: 560px;
+            aspect-ratio: 16 / 10;
+            border: 4px solid #fff;
+            image-rendering: pixelated;
+        }
+        #prologue-text-box {
+            width: 88%;
+            height: 26%;
+            font-size: clamp(15px, 2.6vw, 21px);
+            line-height: 1.75;
+            color: #fff;
+            white-space: pre-wrap;
+            padding: 6px 12px;
+        }
+        #prologue-footer {
+            width: 88%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 13px;
+            color: #aaa;
+        }
+        #prologue-skip-btn {
+            background: #111;
+            border: 1px solid #777;
+            color: #ccc;
+            padding: 3px 10px;
+            font-family: var(--font-jp);
+            cursor: pointer;
+        }
+        #prologue-skip-btn:hover { border-color: var(--accent-yellow); color: var(--accent-yellow); }
+
+        /* ================= 3. フィールド探索画面 ================= */
+        #field-screen { padding: 0; position: relative; }
+        #field-canvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+            image-rendering: pixelated;
+        }
+        #field-hud {
+            position: absolute;
+            top: 10px;
+            left: 12px;
+            background: rgba(0, 0, 0, 0.88);
+            border: 2px solid #fff;
+            padding: 6px 14px;
+            font-size: clamp(11px, 1.9vw, 14px);
+            letter-spacing: 1px;
+            pointer-events: none;
+            z-index: 15;
+            display: flex;
+            gap: 12px;
+        }
+        #field-hud span.gold { color: var(--accent-yellow); }
+
+        /* フィールドメニュー（ステータス・アイテム使用・装備確認） */
+        #field-status-modal {
+            position: absolute;
+            top: 50px;
+            left: 12px;
+            width: 300px;
+            background: #000;
+            border: 3px solid #fff;
+            padding: 14px 16px;
+            z-index: 35;
+            display: none;
+            flex-direction: column;
+            gap: 8px;
+            font-size: 14px;
+        }
+        #field-status-modal.active { display: flex; }
+        .inv-item-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 3px 6px;
+            cursor: pointer;
+            border: 1px solid transparent;
+        }
+        .inv-item-row:hover {
+            border-color: var(--accent-yellow);
+            color: var(--accent-yellow);
+        }
+
+        /* ショップモーダル */
+        #shop-modal {
+            position: absolute;
+            inset: 8% 10%;
+            background: #000;
+            border: 4px solid #fff;
+            z-index: 45;
+            display: none;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 18px 24px;
+            box-shadow: 0 0 0 200px rgba(0, 0, 0, 0.8);
+        }
+        #shop-modal.active { display: flex; }
+        .shop-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid #555;
+            padding-bottom: 8px;
+        }
+        .shop-list {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            margin: 8px 0;
+        }
+        .shop-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 5px 10px;
+            font-size: clamp(13px, 2.2vw, 17px);
+            cursor: pointer;
+            border: 1px solid transparent;
+        }
+        .shop-item.selected {
+            color: var(--accent-yellow);
+            border-color: #444;
+            background: #141200;
+        }
+        .shop-desc-box {
+            border-top: 2px solid #555;
+            padding-top: 8px;
+            font-size: clamp(12px, 2vw, 15px);
+            min-height: 48px;
+            color: #ddd;
+        }
+
+        /* 会話ダイアログボックス */
+        #field-dialog {
+            position: absolute;
+            bottom: 14px;
+            left: 4%;
+            width: 92%;
+            height: 29%;
+            background: #000;
+            border: 4px solid #fff;
+            padding: 14px 18px;
+            display: none;
+            flex-direction: row;
+            align-items: center;
+            gap: 16px;
+            z-index: 25;
+            cursor: pointer;
+        }
+        #field-dialog.active { display: flex; }
+        #dialog-portrait-canvas {
+            width: 88px;
+            height: 88px;
+            border: 2px solid #555;
+            background: #0c0a14;
+            flex-shrink: 0;
+            image-rendering: pixelated;
+            display: none;
+        }
+        #dialog-portrait-canvas.visible { display: block; }
+        #dialog-text {
+            font-size: clamp(15px, 2.4vw, 19px);
+            line-height: 1.6;
+            white-space: pre-wrap;
+            flex: 1;
+            align-self: flex-start;
+            padding-top: 2px;
+        }
+        #dialog-next-indicator {
+            position: absolute;
+            bottom: 10px;
+            right: 16px;
+            font-size: 15px;
+            color: var(--accent-yellow);
+            animation: blink 0.8s infinite;
+        }
+        @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0; } }
+
+        /* ================= 4. バトル画面 ================= */
+        #battle-screen {
+            padding: 12px 24px 14px;
+            justify-content: space-between;
+        }
+        #enemy-area {
+            position: relative;
+            width: 100%;
+            height: 40%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-end;
+        }
+        #enemy-hp-container {
+            position: absolute;
+            top: 2px;
+            width: 240px;
+            text-align: center;
+            opacity: 0;
+            transition: opacity 0.2s;
+            z-index: 10;
+        }
+        #enemy-hp-container.visible { opacity: 1; }
+        #enemy-hp-bar-bg {
+            width: 100%;
+            height: 14px;
+            background: #222;
+            border: 2px solid #fff;
+        }
+        #enemy-hp-bar-fill {
+            width: 100%;
+            height: 100%;
+            background: var(--hp-green);
+            transition: width 0.35s ease-out;
+        }
+        #enemy-damage-popup {
+            position: absolute;
+            top: 14px;
+            font-family: var(--font-en);
+            font-size: 28px;
+            color: var(--accent-red);
+            text-shadow: 2px 2px 0 #000, -2px -2px 0 #000, 0 0 10px #000;
+            pointer-events: none;
+            opacity: 0;
+            z-index: 20;
+        }
+        @keyframes damagePop {
+            0% { opacity: 1; transform: translateY(12px) scale(0.8); }
+            30% { opacity: 1; transform: translateY(-10px) scale(1.25); }
+            80% { opacity: 1; transform: translateY(-14px) scale(1); }
+            100% { opacity: 0; transform: translateY(-24px); }
+        }
+        .animate-damage { animation: damagePop 0.95s forwards; }
+        #enemy-canvas {
+            width: 260px;
+            height: 200px;
+            image-rendering: pixelated;
+        }
+        #enemy-bubble {
+            position: absolute;
+            right: 3%;
+            top: 16%;
+            width: 34%;
+            min-height: 68px;
+            background: #fff;
+            color: #000;
+            border-radius: 12px;
+            padding: 10px 14px;
+            font-size: clamp(12px, 1.9vw, 15px);
+            line-height: 1.4;
+            display: none;
+            z-index: 15;
+            box-shadow: 0 4px 14px rgba(0,0,0,0.75);
+        }
+        #enemy-bubble::before {
+            content: '';
+            position: absolute;
+            left: -10px;
+            top: 22px;
+            border-top: 8px solid transparent;
+            border-bottom: 8px solid transparent;
+            border-right: 12px solid #fff;
+        }
+        #enemy-bubble.active { display: block; }
+
+        #soul-mode-badge {
+            position: absolute;
+            left: 2%;
+            top: 8px;
+            border: 2px solid #fff;
+            background: rgba(0,0,0,0.85);
+            padding: 4px 10px;
+            font-size: 13px;
+            display: none;
+        }
+        #soul-mode-badge.active { display: block; }
+
+        #battle-box-wrapper {
+            width: 100%;
+            height: 37%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        #battle-box {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            border: 4px solid #fff;
+            background: #000;
+            transition: width 0.25s ease, height 0.25s ease;
+            overflow: hidden;
+        }
+        #battle-box.bullet-mode {
+            width: 244px;
+            height: 192px;
+        }
+        #battle-message {
+            padding: 14px 20px;
+            font-size: clamp(15px, 2.5vw, 21px);
+            line-height: 1.55;
+            white-space: pre-wrap;
+        }
+        #battle-submenu {
+            display: none;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px 16px;
+            padding: 12px 22px;
+            height: 100%;
+            align-content: start;
+            overflow-y: auto;
+        }
+        #battle-submenu.active { display: grid; }
+        .submenu-item {
+            font-size: clamp(14px, 2.3vw, 19px);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 3px 6px;
+        }
+        .submenu-item.selected { color: var(--accent-yellow); }
+        .submenu-item.spare-ready { color: var(--accent-yellow); }
+        .heart-cursor {
+            display: inline-block;
+            width: 15px;
+            height: 15px;
+            color: var(--accent-red);
+            visibility: hidden;
+        }
+        .submenu-item.selected .heart-cursor,
+        .action-btn.selected .heart-cursor { visibility: visible; }
+
+        #battle-canvas {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            display: none;
+            image-rendering: pixelated;
+        }
+        #battle-canvas.active { display: block; }
+
+        #status-bar {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-family: var(--font-en);
+            font-size: clamp(11px, 1.8vw, 14px);
+            padding: 4px 6px;
+        }
+        .hp-widget { display: flex; align-items: center; gap: 10px; }
+        .hp-label { color: var(--accent-yellow); font-size: 12px; }
+        #player-hp-bar {
+            width: 110px;
+            height: 18px;
+            background: var(--hp-red);
+            border: 1px solid #fff;
+        }
+        #player-hp-fill {
+            width: 100%;
+            height: 100%;
+            background: var(--accent-yellow);
+            transition: width 0.2s;
+        }
+
+        #action-buttons {
+            width: 100%;
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 12px;
+        }
+        .action-btn {
+            background: #000;
+            border: 2px solid var(--accent-orange);
+            color: var(--accent-orange);
+            padding: 6px 4px;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.1s;
+        }
+        .action-btn-top {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            font-family: var(--font-en);
+            font-size: clamp(11px, 1.8vw, 15px);
+        }
+        .action-btn-jp {
+            font-family: var(--font-jp);
+            font-size: clamp(12px, 1.7vw, 14px);
+            margin-top: 2px;
+        }
+        .action-btn.selected {
+            border-color: var(--accent-yellow);
+            color: var(--accent-yellow);
+            background: #1a1500;
+        }
+
+        /* ================= 5. エピローグ・スタッフロール・ゲームオーバー画面 ================= */
+        #end-screen {
+            text-align: center;
+            justify-content: space-between;
+            padding: 22px 32px;
+        }
+        #end-title {
+            font-family: var(--font-en);
+            font-size: clamp(18px, 3.5vw, 30px);
+            line-height: 1.3;
+        }
+        #end-illustration-canvas {
+            width: 68%;
+            max-width: 480px;
+            aspect-ratio: 16 / 9;
+            border: 3px solid #fff;
+            image-rendering: pixelated;
+        }
+        #end-description {
+            font-size: clamp(14px, 2.2vw, 18px);
+            line-height: 1.65;
+            max-width: 90%;
+            min-height: 84px;
+            color: #eee;
+            white-space: pre-wrap;
+        }
+        #end-stats {
+            border: 2px solid #666;
+            background: #0b0a10;
+            padding: 8px 20px;
+            font-size: clamp(12px, 1.8vw, 15px);
+            color: var(--accent-yellow);
+            display: none;
+        }
+        .end-controls {
+            display: flex;
+            gap: 16px;
+            align-items: center;
+        }
+        .retro-btn {
+            background: #000;
+            color: #fff;
+            border: 3px solid #fff;
+            padding: 8px 22px;
+            font-family: var(--font-jp);
+            font-size: clamp(15px, 2.4vw, 18px);
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .retro-btn:hover, .retro-btn:focus {
+            border-color: var(--accent-yellow);
+            color: var(--accent-yellow);
+            outline: none;
+        }
+
+        /* ================= オンスクリーン仮想コントローラー ================= */
+        #mobile-controls {
+            display: none;
+            width: 100%;
+            max-width: 960px;
+            padding: 8px 28px;
+            justify-content: space-between;
+            align-items: center;
+            background: #0c0b12;
+            border: 2px solid #333;
+            border-top: none;
+        }
+        #mobile-controls.force-show { display: flex; }
+        @media (pointer: coarse), (max-width: 760px) {
+            #mobile-controls { display: flex; }
+        }
+        .dpad {
+            display: grid;
+            grid-template-columns: repeat(3, 44px);
+            grid-template-rows: repeat(3, 44px);
+            gap: 4px;
+        }
+        .v-btn {
+            background: #1c1a26;
+            border: 2px solid #666;
+            color: #fff;
+            border-radius: 6px;
+            font-family: var(--font-jp);
+            font-size: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            touch-action: none;
+        }
+        .v-btn:active {
+            background: #3b3652;
+            border-color: var(--accent-yellow);
+            color: var(--accent-yellow);
+        }
+        .action-pad { display: flex; gap: 12px; }
+        .v-act-btn {
+            width: 54px;
+            height: 54px;
+            border-radius: 50%;
+            font-weight: bold;
+            font-size: 13px;
+        }
+        .v-act-z { border-color: var(--accent-yellow); color: var(--accent-yellow); }
+        .v-act-x { border-color: #aaa; color: #ccc; }
+        .v-act-c { border-color: var(--accent-blue); color: var(--accent-blue); }
+    
+/* AFTERNOVA title screen — project title retained; all post-title systems come from the uploaded reference game. */
+.title{background:#000!important;position:relative!important}
+.title #title-canvas{display:none!important}
+.title .title-overlay{position:absolute!important;inset:0!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;padding:0!important;text-align:center!important;pointer-events:none!important;z-index:10!important;background:#000!important}
+.title .title-logo{display:block!important;width:min(92vw,1200px)!important;height:auto!important;max-height:250px!important;object-fit:contain!important;image-rendering:pixelated!important;image-rendering:crisp-edges!important;overflow:visible!important}
+.title .title-subtitle{margin-top:28px!important;color:#fff!important;font-family:"Courier New",monospace!important;font-size:clamp(11px,1.25vw,17px)!important;font-weight:700!important;letter-spacing:.28em!important}
+.title .title-chapter{margin-top:9px!important;color:#777!important;font-family:"Courier New",monospace!important;font-size:clamp(8px,.8vw,11px)!important;letter-spacing:.18em!important}
+.title .primary-button{pointer-events:auto!important;position:relative!important;margin-top:48px!important;min-width:160px!important;height:48px!important;padding:0 24px!important;border:0!important;background:transparent!important;color:#fff!important;font-family:"Courier New",monospace!important;font-size:13px!important;font-weight:700!important;letter-spacing:.18em!important;box-shadow:none!important;transition:none!important}
+.title .primary-button::before{content:"▶";position:absolute;left:0;top:50%;transform:translate(-100%,-50%);padding-right:12px;font-size:10px;opacity:0}
+.title .primary-button:hover{background:transparent!important;color:#fff!important;box-shadow:none!important}
+.title .primary-button:hover::before{opacity:1}
+.legacy-title-menu,#save-preview-box{display:none!important}
+#title-help-modal{display:none!important}
+@media(pointer:coarse),(max-width:800px){
+  .title .title-logo{width:94vw!important;max-height:180px!important}
+  .title .title-subtitle{margin-top:20px!important;font-size:clamp(9px,2.2vw,14px)!important;letter-spacing:.18em!important}
+  .title .title-chapter{font-size:7px!important;letter-spacing:.1em!important}
+  .title .primary-button{margin-top:36px!important;height:46px!important;font-size:12px!important}
+}
+</style>
 </head>
 <body>
-  <div id="app"></div>
-  <script type="module" src="/src/main.ts"></script>
+
+<div id="game-wrapper">
+    <!-- 右上ツールバー -->
+    <div id="top-controls">
+        <button id="pad-toggle" class="sys-btn" title="仮想パッド表示切替">🎮 PAD</button>
+        <button id="audio-toggle" class="sys-btn" title="サウンドON/OFF [M]">♪ SOUND: ON [M]</button>
+    </div>
+
+    <!-- 1. タイトル画面 -->
+    <div id="title-screen" class="screen active title">
+  <canvas id="title-canvas" width="640" height="480" aria-hidden="true"></canvas>
+  <div class="title-overlay">
+    <img class="title-logo" src="/afternova-logo.svg" alt="AFTERNOVA" />
+    <div class="title-subtitle">THE WORLD WENT QUIET</div>
+    <div class="title-chapter">CHAPTER 01 / THE MORNING THAT NEVER CAME</div>
+    <button id="start" class="primary-button">BEGIN</button>
+  </div>
+  <div class="legacy-title-menu" aria-hidden="true">
+    <div class="title-menu-item selected" data-idx="0"><span>BEGIN</span></div>
+    <div class="title-menu-item disabled" id="menu-continue" data-idx="1"><span>CONTINUE</span></div>
+    <div class="title-menu-item" data-idx="2"><span>HOW TO PLAY</span></div>
+  </div>
+  <div id="save-preview-box"><span id="sp-chapter"></span><span id="sp-lv"></span><span id="sp-hp"></span><span id="sp-time"></span></div>
+  <div id="title-help-modal">
+    <div><div class="help-title">HOW TO PLAY</div><div class="help-body">矢印キー / WASD：移動・選択・回避<br>Z / Enter / クリック：決定・調べる・攻撃<br>X / Shift：戻る<br>C / Tab：ステータス</div></div>
+    <button id="close-help-btn" class="retro-btn">もどる</button>
+  </div>
+</div>
+
+    <!-- 2. 6幕シネマティック・プロローグ画面 -->
+    <div id="prologue-screen" class="screen">
+        <div id="prologue-act-label">ACT I - THE GOLDEN ERA</div>
+        <canvas id="prologue-canvas" width="520" height="325"></canvas>
+        <div id="prologue-text-box"></div>
+        <div id="prologue-footer">
+            <span>[Z / Enter / クリック] 次へ</span>
+            <button id="prologue-skip-btn">スキップ [Esc]</button>
+        </div>
+    </div>
+
+    <!-- 3. フィールド探索画面 -->
+    <div id="field-screen" class="screen">
+        <div id="field-hud">
+            <span id="hud-area">CH.1 黄金の遺跡</span>
+            <span>LV <b id="hud-lv">1</b></span>
+            <span>HP <b id="hud-hp">20/20</b></span>
+            <span class="gold"><b id="hud-gold">30</b> G</span>
+        </div>
+
+        <!-- ステータス＆アイテム使用ウィンドウ（Cキー） -->
+        <div id="field-status-modal">
+            <div style="color:var(--accent-yellow); border-bottom:1px solid #555; padding-bottom:4px;">* FRISK ステータス ＆ アイテム</div>
+            <div id="st-lv-hp">LV 1 &nbsp; HP 20/20 &nbsp; EXP 0</div>
+            <div id="st-atk-def">ATK 10(+0) &nbsp; DEF 10(+0)</div>
+            <div id="st-weapon">ぶき：木のぼう</div>
+            <div id="st-armor">ぼうぐ：ほうたい</div>
+            <div style="color:#aaa; font-size:12px; margin-top:4px;">▼ クリックでアイテムを使用：</div>
+            <div id="st-items-list" style="display:flex; flex-direction:column; gap:3px;"></div>
+            <div style="font-size:12px; color:#888; text-align:right; margin-top:4px;">[C / Tab / X] とじる</div>
+        </div>
+
+        <!-- ショップモーダル -->
+        <div id="shop-modal">
+            <div class="shop-header">
+                <span id="shop-title" style="color:var(--accent-yellow); font-size:18px;">* 旅商人の露店</span>
+                <span style="color:var(--accent-yellow); font-size:17px;">所持金: <b id="shop-gold">30</b> G</span>
+            </div>
+            <div class="shop-list" id="shop-list"></div>
+            <div class="shop-desc-box" id="shop-desc">いらっしゃい！ 旅の支度は いかがかな？</div>
+        </div>
+
+        <canvas id="field-canvas" width="640" height="480"></canvas>
+
+        <div id="field-dialog">
+            <canvas id="dialog-portrait-canvas" width="64" height="64"></canvas>
+            <div id="dialog-text"></div>
+            <div id="dialog-next-indicator">▼</div>
+        </div>
+    </div>
+
+    <!-- 4. バトル画面 -->
+    <div id="battle-screen" class="screen">
+        <div id="enemy-area">
+            <div id="soul-mode-badge">♥ 赤の魂</div>
+            <div id="enemy-hp-container">
+                <div id="enemy-hp-bar-bg">
+                    <div id="enemy-hp-bar-fill"></div>
+                </div>
+            </div>
+            <div id="enemy-damage-popup">999</div>
+            <canvas id="enemy-canvas" width="260" height="200"></canvas>
+            <div id="enemy-bubble">...</div>
+        </div>
+
+        <div id="battle-box-wrapper">
+            <div id="battle-box">
+                <div id="battle-message">* モンスターが あらわれた！</div>
+                <div id="battle-submenu"></div>
+                <canvas id="battle-canvas"></canvas>
+            </div>
+        </div>
+
+        <div id="status-bar">
+            <div>FRISK &nbsp; LV <span id="stat-lv">1</span></div>
+            <div class="hp-widget">
+                <span class="hp-label">HP</span>
+                <div id="player-hp-bar">
+                    <div id="player-hp-fill"></div>
+                </div>
+                <span id="stat-hp">20 / 20</span>
+            </div>
+        </div>
+
+        <div id="action-buttons">
+            <button class="action-btn selected" data-cmd="FIGHT">
+                <div class="action-btn-top"><span class="heart-cursor">♥</span>FIGHT</div>
+                <div class="action-btn-jp">たたかう</div>
+            </button>
+            <button class="action-btn" data-cmd="ACT">
+                <div class="action-btn-top"><span class="heart-cursor">♥</span>ACT</div>
+                <div class="action-btn-jp">こうどう</div>
+            </button>
+            <button class="action-btn" data-cmd="ITEM">
+                <div class="action-btn-top"><span class="heart-cursor">♥</span>ITEM</div>
+                <div class="action-btn-jp">アイテム</div>
+            </button>
+            <button class="action-btn" data-cmd="MERCY">
+                <div class="action-btn-top"><span class="heart-cursor">♥</span>MERCY</div>
+                <div class="action-btn-jp">みのがす</div>
+            </button>
+        </div>
+    </div>
+
+    <!-- 5. エピローグ・スタッフロール・ゲームオーバー画面 -->
+    <div id="end-screen" class="screen">
+        <h2 id="end-title">GAME OVER</h2>
+        <canvas id="end-illustration-canvas" width="480" height="270"></canvas>
+        <p id="end-description"></p>
+        <div id="end-stats"></div>
+        <div class="end-controls">
+            <button id="end-next-btn" class="retro-btn" style="display:none;">
+                <span style="color:#ffff00;">♥</span> つぎへ (Z)
+            </button>
+            <button id="retry-btn" class="retro-btn">
+                <span style="color:#ff0000;">♥</span> タイトルへ戻る
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- オンスクリーン仮想コントローラー -->
+<div id="mobile-controls">
+    <div class="dpad">
+        <div></div>
+        <button class="v-btn" data-key="ArrowUp">▲</button>
+        <div></div>
+        <button class="v-btn" data-key="ArrowLeft">◀</button>
+        <div></div>
+        <button class="v-btn" data-key="ArrowRight">▶</button>
+        <div></div>
+        <button class="v-btn" data-key="ArrowDown">▼</button>
+        <div></div>
+    </div>
+    <div class="action-pad">
+        <button class="v-btn v-act-btn v-act-c" data-key="KeyC">C<br><span style="font-size:10px;">状態</span></button>
+        <button class="v-btn v-act-btn v-act-x" data-key="KeyX">X<br><span style="font-size:10px;">戻る</span></button>
+        <button class="v-btn v-act-btn v-act-z" data-key="KeyZ">Z<br><span style="font-size:10px;">決定</span></button>
+    </div>
+</div>
+
+<script>
+/**
+ * ============================================================================
+ * 1. WEB AUDIO API マルチトラック・チップチューンエンジン
+ * ============================================================================
+ */
+class SoundEngine {
+    constructor() {
+        this.ctx = null;
+        this.muted = false;
+        this.currentBgm = null;
+        this.bgmTimer = null;
+        this.step = 0;
+    }
+
+    init() {
+        if (!this.ctx) {
+            const AudioContext = window.AudioContext || window.webkitAudioContext;
+            this.ctx = new AudioContext();
+        }
+        if (this.ctx.state === 'suspended') {
+            this.ctx.resume();
+        }
+    }
+
+    toggleMute() {
+        this.muted = !this.muted;
+        if (this.muted) {
+            this.stopBgm();
+        } else if (this.currentBgm) {
+            const track = this.currentBgm;
+            this.currentBgm = null;
+            this.playBgm(track);
+        }
+        return !this.muted;
+    }
+
+    playTone(freq, type, duration, vol = 0.11, delay = 0, slideTo = null) {
+        if (this.muted || !this.ctx) return;
+        const now = this.ctx.currentTime + delay;        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        if (slideTo) {
+            osc.frequency.exponentialRampToValueAtTime(slideTo, now + duration);
+        }
+
+        gain.gain.setValueAtTime(vol, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+
+        osc.start(now);
+        osc.stop(now + duration);
+    }
+
+    playNoise(duration, vol = 0.15) {
+        if (this.muted || !this.ctx) return;
+        const bufferSize = this.ctx.sampleRate * duration;
+        const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+        const noise = this.ctx.createBufferSource();
+        noise.buffer = buffer;
+
+        const gain = this.ctx.createGain();
+        gain.gain.setValueAtTime(vol, this.ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + duration);
+
+        noise.connect(gain);
+        gain.connect(this.ctx.destination);
+        noise.start();
+    }
+
+    seCursor() { this.playTone(660, 'square', 0.045, 0.07); }
+    seSelect() { this.playTone(920, 'square', 0.09, 0.09); }
+    seCancel() { this.playTone(320, 'square', 0.08, 0.07); }
+    seBuy() {
+        this.playTone(784, 'square', 0.07, 0.1, 0);
+        this.playTone(1046.5, 'square', 0.16, 0.11, 0.07);
+    }
+    seSwitch() {
+        this.playTone(440, 'square', 0.08, 0.1, 0);
+        this.playTone(660, 'square', 0.12, 0.11, 0.07);
+    }
+    seDoorOpen() {
+        this.playNoise(0.28, 0.15);
+        this.playTone(180, 'triangle', 0.35, 0.14, 0, 85);
+    }
+    seSave() {
+        [523.25, 659.25, 783.99, 1046.5].forEach((n, i) => this.playTone(n, 'triangle', 0.14, 0.13, i * 0.09));
+    }
+    seVoice(pitch = 420) {
+        const f = pitch + (Math.random() * 26 - 13);
+        this.playTone(f, 'square', 0.03, 0.052);
+    }
+    seEncounter() {
+        for (let i = 0; i < 3; i++) {
+            this.playTone(150, 'sawtooth', 0.06, 0.12, i * 0.085);
+            this.playTone(640, 'square', 0.05, 0.1, i * 0.085 + 0.03);
+        }
+    }
+    seAttackSwing() { this.playTone(940, 'sawtooth', 0.18, 0.13, 0, 180); }
+    seCrit() {
+        this.playTone(1320, 'square', 0.08, 0.15, 0);
+        this.playTone(1760, 'square', 0.16, 0.15, 0.06);
+    }
+    seHit() {
+        this.playNoise(0.22, 0.18);
+        this.playTone(110, 'sawtooth', 0.25, 0.16, 0, 40);
+    }
+    seShieldBlock() { this.playTone(1240, 'square', 0.06, 0.11, 0, 1650); }
+    seJump() { this.playTone(260, 'square', 0.12, 0.08, 0, 520); }
+    seSoulChange() {
+        this.playTone(523.25, 'sine', 0.1, 0.14, 0);
+        this.playTone(1046.5, 'sine', 0.25, 0.15, 0.08);
+    }
+    seDamage() {
+        this.playNoise(0.18, 0.17);
+        this.playTone(160, 'square', 0.18, 0.14, 0, 65);
+    }
+    seHeal() {
+        [440, 554.37, 659.25, 880].forEach((n, i) => this.playTone(n, 'sine', 0.14, 0.13, i * 0.07));
+    }
+    seSpare() {
+        this.playTone(587.33, 'triangle', 0.15, 0.13, 0);
+        this.playTone(880, 'triangle', 0.38, 0.15, 0.12);
+    }
+    seHeartBreak() {
+        this.playNoise(0.15, 0.18);
+        this.playTone(220, 'sawtooth', 0.2, 0.14, 0, 80);
+        setTimeout(() => {
+            this.playNoise(0.35, 0.2);
+            this.playTone(130, 'sawtooth', 0.4, 0.16, 0, 35);
+        }, 650);
+    }
+
+    stopBgm() {
+        if (this.bgmTimer) {
+            clearInterval(this.bgmTimer);
+            this.bgmTimer = null;
+        }
+    }
+
+    playBgm(track) {
+        if (this.currentBgm === track && this.bgmTimer) return;
+        this.currentBgm = track;
+        this.stopBgm();
+        if (this.muted) return;
+        this.init();
+        this.step = 0;
+
+        const tracks = {
+            title: {
+                tempo: 265,
+                lead: [261.6, 0, 392.0, 0, 349.2, 0, 329.6, 293.7, 261.6, 0, 196.0, 0, 220.0, 0, 246.9, 0],
+                bass: [130.8, 130.8, 196.0, 196.0, 174.6, 174.6, 164.8, 146.8, 130.8, 130.8, 98.0, 98.0, 110.0, 110.0, 123.5, 123.5],
+                type: 'triangle'
+            },
+            prologue: {
+                tempo: 320,
+                lead: [220.0, 261.6, 329.6, 392.0, 349.2, 329.6, 293.7, 0, 246.9, 293.7, 349.2, 440.0, 392.0, 329.6, 261.6, 0],
+                bass: [110.0, 0, 110.0, 0, 130.8, 0, 146.8, 0, 98.0, 0, 98.0, 0, 130.8, 0, 130.8, 0],
+                type: 'sine'
+            },
+            area1: {
+                tempo: 235,
+                lead: [329.6, 392.0, 493.9, 392.0, 329.6, 293.7, 246.9, 293.7, 329.6, 392.0, 587.3, 493.9, 392.0, 329.6, 293.7, 0],
+                bass: [164.8, 0, 164.8, 0, 146.8, 0, 146.8, 0, 130.8, 0, 130.8, 0, 146.8, 0, 196.0, 0],
+                type: 'triangle'
+            },
+            area2: {
+                tempo: 215,
+                lead: [523.3, 659.3, 784.0, 659.3, 587.3, 784.0, 880.0, 784.0, 659.3, 523.3, 493.9, 587.3, 659.3, 0, 523.3, 0],
+                bass: [130.8, 196.0, 130.8, 196.0, 146.8, 220.0, 146.8, 220.0, 164.8, 246.9, 164.8, 246.9, 130.8, 196.0, 130.8, 0],
+                type: 'sine'
+            },
+            area3: {
+                tempo: 205,
+                lead: [220.0, 261.6, 329.6, 311.1, 293.7, 261.6, 220.0, 0, 246.9, 293.7, 349.2, 329.6, 293.7, 246.9, 220.0, 0],
+                bass: [110.0, 164.8, 110.0, 164.8, 116.5, 174.6, 116.5, 174.6, 123.5, 185.0, 123.5, 185.0, 110.0, 164.8, 110.0, 0],
+                type: 'sawtooth'
+            },
+            area4: {
+                tempo: 250,
+                lead: [293.7, 0, 440.0, 415.3, 392.0, 0, 349.2, 329.6, 293.7, 0, 261.6, 293.7, 349.2, 0, 329.6, 0],
+                bass: [146.8, 146.8, 146.8, 146.8, 116.5, 116.5, 116.5, 116.5, 130.8, 130.8, 130.8, 130.8, 110.0, 110.0, 146.8, 0],
+                type: 'triangle'
+            },
+            shop: {
+                tempo: 220,
+                lead: [392.0, 493.9, 587.3, 493.9, 523.3, 659.3, 784.0, 659.3, 587.3, 493.9, 440.0, 392.0, 440.0, 493.9, 392.0, 0],
+                bass: [196.0, 0, 246.9, 0, 261.6, 0, 329.6, 0, 293.7, 0, 246.9, 0, 220.0, 0, 196.0, 0],
+                type: 'triangle'
+            },
+            battle_normal: {
+                tempo: 165,
+                lead: [329.6, 392.0, 440.0, 392.0, 493.9, 440.0, 392.0, 329.6, 293.7, 349.2, 392.0, 349.2, 329.6, 293.7, 246.9, 0],
+                bass: [164.8, 164.8, 164.8, 164.8, 130.8, 130.8, 130.8, 130.8, 146.8, 146.8, 146.8, 146.8, 123.5, 123.5, 164.8, 0],
+                type: 'square'
+            },
+            battle_boss: {
+                tempo: 142,
+                lead: [220.0, 220.0, 261.6, 293.7, 329.6, 293.7, 261.6, 246.9, 220.0, 220.0, 329.6, 293.7, 261.6, 246.9, 196.0, 0],
+                bass: [110.0, 110.0, 130.8, 130.8, 146.8, 146.8, 123.5, 123.5, 110.0, 110.0, 164.8, 164.8, 130.8, 130.8, 98.0, 98.0],
+                type: 'square'
+            },
+            battle_soln: {
+                tempo: 128,
+                lead: [
+                    293.7, 293.7, 587.3, 440.0, 0, 415.3, 0, 392.0, 0, 349.2, 293.7, 349.2, 392.0, 0, 0, 0,
+                    261.6, 261.6, 587.3, 440.0, 0, 415.3, 0, 392.0, 0, 349.2, 293.7, 349.2, 392.0, 0, 0, 0
+                ],
+                bass: [
+                    146.8, 146.8, 146.8, 146.8, 146.8, 146.8, 146.8, 146.8, 116.5, 116.5, 116.5, 116.5, 130.8, 130.8, 130.8, 130.8,
+                    130.8, 130.8, 130.8, 130.8, 130.8, 130.8, 130.8, 130.8, 110.0, 110.0, 110.0, 110.0, 130.8, 130.8, 130.8, 130.8
+                ],
+                type: 'square'
+            },
+            battle_eclipse: {
+                tempo: 118,
+                lead: [
+                    440.0, 523.3, 659.3, 880.0, 830.6, 659.3, 523.3, 440.0,
+                    493.9, 587.3, 784.0, 987.8, 880.0, 784.0, 659.3, 587.3,
+                    523.3, 659.3, 784.0, 1046.5, 987.8, 784.0, 659.3, 523.3,
+                    440.0, 587.3, 659.3, 880.0, 784.0, 659.3, 587.3, 493.9
+                ],
+                bass: [
+                    110.0, 220.0, 110.0, 220.0, 110.0, 220.0, 110.0, 220.0,
+                    123.5, 246.9, 123.5, 246.9, 123.5, 246.9, 123.5, 246.9,
+                    130.8, 261.6, 130.8, 261.6, 130.8, 261.6, 130.8, 261.6,
+                    110.0, 220.0, 110.0, 220.0, 123.5, 246.9, 123.5, 246.9
+                ],
+                type: 'square'
+            },
+            victory: {
+                tempo: 225,
+                lead: [523.3, 0, 659.3, 0, 784.0, 0, 1046.5, 0, 784.0, 659.3, 523.3, 0, 587.3, 659.3, 523.3, 0],
+                bass: [261.6, 196.0, 261.6, 196.0, 261.6, 196.0, 261.6, 196.0, 220.0, 174.6, 220.0, 174.6, 196.0, 196.0, 261.6, 0],
+                type: 'triangle'
+            },
+            gameover: {
+                tempo: 360,
+                lead: [392.0, 369.9, 349.2, 329.6, 293.7, 0, 261.6, 0, 246.9, 261.6, 293.7, 0, 196.0, 0, 0, 0],
+                bass: [196.0, 0, 174.6, 0, 146.8, 0, 130.8, 0, 98.0, 0, 98.0, 0, 98.0, 0, 0, 0],
+                type: 'sine'
+            }
+        };
+
+        const t = tracks[track];
+        if (!t) return;
+
+        this.bgmTimer = setInterval(() => {
+            if (this.muted) return;
+            const idx = this.step % t.lead.length;
+            const lFreq = t.lead[idx];
+            const bFreq = t.bass[idx];
+
+            if (lFreq > 0) this.playTone(lFreq, t.type, (t.tempo / 1000) * 0.85, 0.048);
+            if (bFreq > 0) this.playTone(bFreq, 'triangle', (t.tempo / 1000) * 0.9, 0.058);
+            this.step++;
+        }, t.tempo);
+    }
+}
+
+const sound = new SoundEngine();
+
+/**
+ * ============================================================================
+ * 2. グローバル状態管理・セーブ＆ロード・ピクセルアートヘルパー
+ * ============================================================================
+ */
+const SAVE_KEY = 'undersoul_complete_edition_save_v1';
+
+const defaultPlayerState = () => ({
+    name: 'FRISK',
+    lv: 1,
+    exp: 0,
+    hp: 20,
+    maxHp: 20,
+    gold: 35,
+    weapon: { name: '木のぼう', atk: 0 },
+    armor: { name: 'ほうたい', def: 0 },
+    items: [
+        { name: 'モンスターキャンディ', heal: 10, desc: '不思議な甘さ。HPが10回復！' },
+        { name: 'スパイダードーナツ', heal: 14, desc: 'クモの巣で焼いたお菓子。HPが14回復！' }
+    ]
+});
+
+const defaultStoryState = () => ({
+    areaIndex: 0, // 0:CH.1黄金の遺跡, 1:CH.2クリスタル洞窟, 2:CH.3灼熱の溶岩回廊, 3:CH.4王宮の審判の間
+    playerX: 306,
+    playerY: 382,
+    playSeconds: 0,
+    ruinsSwitches: [false, false, false],
+    ruinsDoorOpen: false,
+    crystalSwitches: [false, false, false],
+    crystalBridgeOpen: false,
+    magmaBridgeOpen: false,
+    sparedCount: 0,
+    killedCount: 0,
+    bossResults: {
+        gargo: null,   // 'SPARED' | 'KILLED'
+        lumina: null,  // 'SPARED' | 'KILLED'
+        ignis: null,   // 'SPARED' | 'KILLED'
+        soln: null,    // 'SPARED' | 'KILLED'
+        eclipse: null  // 'SPARED' | 'KILLED'
+    }
+});
+
+const gameState = {
+    screen: 'title',
+    player: defaultPlayerState(),
+    story: defaultStoryState(),
+    keys: {},
+    typewriterTimer: null,
+    isTyping: false,
+    fullText: '',
+    targetElement: null,
+    onTypeComplete: null
+};
+
+// プレイ時間カウンター
+setInterval(() => {
+    if (gameState.screen === 'field' || gameState.screen === 'battle') {
+        gameState.story.playSeconds++;
+    }
+}, 1000);
+
+function formatPlayTime(sec) {
+    const m = Math.floor(sec / 60);
+    const s = sec % 60;
+    return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+}
+
+function saveGameToStorage() {
+    try {
+        const data = {
+            player: gameState.player,
+            story: gameState.story,
+            timestamp: Date.now()
+        };
+        localStorage.setItem(SAVE_KEY, JSON.stringify(data));
+        return true;
+    } catch (e) {
+        return false;
+    }
+}
+
+function loadGameFromStorage() {
+    try {
+        const raw = localStorage.getItem(SAVE_KEY);
+        if (!raw) return null;
+        return JSON.parse(raw);
+    } catch (e) {
+        return null;
+    }
+}
+
+function drawPixelGrid(ctx, grid, palette, ox, oy, scale) {
+    for (let r = 0; r < grid.length; r++) {
+        const row = grid[r];
+        for (let c = 0; c < row.length; c++) {
+            const ch = row[c];
+            if (ch !== '.' && palette[ch]) {
+                ctx.fillStyle = palette[ch];
+                ctx.fillRect(Math.round(ox + c * scale), Math.round(oy + r * scale), scale, scale);
+            }
+        }
+    }
+}
+
+function switchScreen(screenName) {
+    gameState.screen = screenName;
+    document.querySelectorAll('.screen').forEach(el => el.classList.remove('active'));
+    document.getElementById(`${screenName}-screen`).classList.add('active');
+}
+
+function triggerShake() {
+    const wrapper = document.getElementById('game-wrapper');
+    wrapper.classList.remove('shake');
+    void wrapper.offsetWidth;
+    wrapper.classList.add('shake');
+}
+
+function typeText(element, text, voicePitch = 420, onComplete = null) {
+    if (gameState.typewriterTimer) clearInterval(gameState.typewriterTimer);
+    gameState.isTyping = true;
+    gameState.fullText = text;
+    gameState.targetElement = element;
+    gameState.onTypeComplete = onComplete;
+    element.textContent = '';
+
+    let i = 0;
+    gameState.typewriterTimer = setInterval(() => {
+        if (i < text.length) {
+            const ch = text[i];
+            element.textContent += ch;
+            if (ch !== ' ' && ch !== '\n' && ch !== '*') {
+                sound.seVoice(voicePitch);
+            }
+            i++;
+        } else {
+            finishTyping();
+        }
+    }, 26);
+}
+
+function finishTyping() {
+    if (!gameState.isTyping) return;
+    clearInterval(gameState.typewriterTimer);
+    gameState.typewriterTimer = null;
+    gameState.isTyping = false;
+    if (gameState.targetElement) {
+        gameState.targetElement.textContent = gameState.fullText;
+    }
+    if (gameState.onTypeComplete) {
+        const cb = gameState.onTypeComplete;
+        gameState.onTypeComplete = null;
+        cb();
+    }
+}
+
+function updatePlayerHudUI() {
+    const p = gameState.player;
+    const pct = Math.max(0, (p.hp / p.maxHp) * 100);
+    document.getElementById('stat-lv').textContent = p.lv;
+    document.getElementById('stat-hp').textContent = `${p.hp} / ${p.maxHp}`;
+    document.getElementById('player-hp-fill').style.width = `${pct}%`;
+
+    const areaNames = ['CH.1 黄金の遺跡', 'CH.2 クリスタル洞窟', 'CH.3 灼熱の溶岩回廊', 'CH.4 王宮の審判の間'];
+    document.getElementById('hud-area').textContent = areaNames[gameState.story.areaIndex] || 'ソラリス遺跡群';
+    document.getElementById('hud-lv').textContent = p.lv;
+    document.getElementById('hud-hp').textContent = `${p.hp}/${p.maxHp}`;
+    document.getElementById('hud-gold').textContent = p.gold;
+}
+
+/**
+ * ============================================================================
+ * 3. タイトル画面＆6幕シネマティック・プロローグ
+ * ============================================================================
+ */
+const titleScreen = {
+    canvas: document.getElementById('title-canvas'),
+    ctx: null,
+    menuIndex: 0,
+    helpOpen: false,
+    time: 0,
+    particles: [],
+    loopId: null
+};
+
+function initTitleScreen() {
+    titleScreen.ctx = titleScreen.canvas.getContext('2d');
+    titleScreen.particles = [];
+    for (let i = 0; i < 65; i++) {
+        titleScreen.particles.push({
+            x: Math.random() * 640,
+            y: Math.random() * 480,
+            size: Math.random() < 0.65 ? 2 : 3,
+            vy: -0.22 - Math.random() * 0.45,
+            vx: (Math.random() - 0.5) * 0.35,
+            alpha: 0.25 + Math.random() * 0.75,
+            phase: Math.random() * Math.PI * 2
+        });
+    }
+
+    const saved = loadGameFromStorage();
+    const contEl = document.getElementById('menu-continue');
+    const previewBox = document.getElementById('save-preview-box');
+
+    if (saved) {
+        contEl.classList.remove('disabled');
+        previewBox.classList.add('visible');
+        const chNames = ['CH.1 黄金の遺跡', 'CH.2 クリスタル洞窟', 'CH.3 溶岩回廊', 'CH.4 審判の間'];
+        document.getElementById('sp-chapter').textContent = chNames[saved.story.areaIndex] || 'CH.1';
+        document.getElementById('sp-lv').textContent = `LV ${saved.player.lv}`;
+        document.getElementById('sp-hp').textContent = `HP ${saved.player.hp}/${saved.player.maxHp}`;
+        document.getElementById('sp-time').textContent = formatPlayTime(saved.story.playSeconds || 0);
+    } else {
+        contEl.classList.add('disabled');
+        previewBox.classList.remove('visible');
+    }
+
+    updateTitleMenuUI();
+    if (titleScreen.loopId) cancelAnimationFrame(titleScreen.loopId);
+    titleLoop();
+}
+
+function updateTitleMenuUI() {
+    document.querySelectorAll('.title-menu-item').forEach((item, idx) => {
+        if (idx === titleScreen.menuIndex) item.classList.add('selected');
+        else item.classList.remove('selected');
+    });
+}
+
+function titleLoop() {
+    if (gameState.screen !== 'title') return;
+    titleScreen.time++;
+    drawTitleCanvas();
+    titleScreen.loopId = requestAnimationFrame(titleLoop);
+}
+
+function drawTitleCanvas() {
+    const ctx = titleScreen.ctx;
+    const t = titleScreen.time;
+    ctx.clearRect(0, 0, 640, 480);
+
+    // 1. 遠景グラデーション＆星空パララックス
+    const bgGrad = ctx.createLinearGradient(0, 0, 0, 480);
+    bgGrad.addColorStop(0, '#05030d');
+    bgGrad.addColorStop(0.55, '#160b2e');
+    bgGrad.addColorStop(1, '#080510');
+    ctx.fillStyle = bgGrad;
+    ctx.fillRect(0, 0, 640, 480);
+
+    for (let i = 0; i < 36; i++) {
+        const sx = (i * 89 + Math.floor(t * 0.05)) % 640;
+        const sy = (i * 53) % 240;
+        ctx.fillStyle = i % 3 === 0 ? 'rgba(255,235,150,0.4)' : 'rgba(200,220,255,0.25)';
+        ctx.fillRect(sx, sy, 2, 2);
+    }
+
+    // 2. 遠景の神殿シルエット（パララックス層）
+    ctx.fillStyle = '#0e071f';
+    ctx.fillRect(140, 130, 360, 280);
+    ctx.beginPath();
+    ctx.moveTo(120, 130); ctx.lineTo(320, 55); ctx.lineTo(520, 130); ctx.closePath();
+    ctx.fill();
+
+    // 3. 背後の巨大な太陽と翼の古代紋章レリーフ
+    ctx.save();
+    ctx.translate(320, 210);
+    const haloPulse = Math.sin(t * 0.03) * 6;
+    ctx.strokeStyle = 'rgba(255, 215, 0, 0.18)';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(0, 0, 128 + haloPulse, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.fillStyle = 'rgba(104, 70, 158, 0.28)';
+    for (const side of [-1, 1]) {
+        ctx.beginPath();
+        ctx.moveTo(side * 42, -10);
+        ctx.lineTo(side * 172, -55);
+        ctx.lineTo(side * 148, -14);
+        ctx.lineTo(side * 182, 4);
+        ctx.lineTo(side * 132, 26);
+        ctx.lineTo(side * 42, 16);
+        ctx.closePath();
+        ctx.fill();
+    }
+
+    ctx.fillStyle = 'rgba(255, 215, 0, 0.22)';
+    ctx.beginPath(); ctx.moveTo(0, -70); ctx.lineTo(-22, -34); ctx.lineTo(22, -34); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(-26, 36); ctx.lineTo(-4, 36); ctx.lineTo(-15, 56); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(4, 36); ctx.lineTo(26, 36); ctx.lineTo(15, 56); ctx.closePath(); ctx.fill();
+    ctx.restore();
+
+    // 4. 左右の崩れかけた古代石柱
+    drawTitlePillar(ctx, 26, 0, 58, 480);
+    drawTitlePillar(ctx, 556, 0, 58, 480);
+
+    // 5. 床の石畳
+    ctx.fillStyle = '#120b21';
+    ctx.fillRect(0, 410, 640, 70);
+    ctx.fillStyle = '#241640';
+    for (let x = 0; x < 640; x += 40) {
+        ctx.fillRect(x + 2, 412, 36, 14);
+        ctx.fillRect(x - 18, 430, 36, 18);
+    }
+
+    // 6. 脈動する赤いSOUL＋黄金のオーラ
+    const soulY = 212 + Math.sin(t * 0.05) * 6;
+    const glowR = 34 + Math.sin(t * 0.08) * 7;
+    const soulGlow = ctx.createRadialGradient(320, soulY, 4, 320, soulY, glowR);
+    soulGlow.addColorStop(0, 'rgba(255, 45, 45, 0.6)');
+    soulGlow.addColorStop(1, 'rgba(255, 0, 0, 0)');
+    ctx.fillStyle = soulGlow;
+    ctx.beginPath();
+    ctx.arc(320, soulY, glowR, 0, Math.PI * 2);
+    ctx.fill();
+
+    const titleHeartGrid = [
+        '..RRR.RRR..',
+        '.RRRRRRRRR.',
+        'RRWWRRRRRRR',
+        'RRWRRRRRRRR',
+        'RRRRRRRRRRR',
+        '.RRRRRRRRR.',
+        '..RRRRRRR..',
+        '...RRRRR...',
+        '....RRR....',
+        '.....R.....'
+    ];
+    drawPixelGrid(ctx, titleHeartGrid, { R: '#ff1a1a', W: '#ffaaaa' }, 320 - 16, soulY - 15, 3);
+
+    // 7. 黄金の塵パーティクル
+    for (const p of titleScreen.particles) {
+        p.x += p.vx + Math.sin(t * 0.02 + p.phase) * 0.15;
+        p.y += p.vy;
+        if (p.y < -10) { p.y = 490; p.x = Math.random() * 640; }
+        const flicker = 0.5 + 0.5 * Math.sin(t * 0.08 + p.phase);
+        ctx.fillStyle = `rgba(255, 225, 110, ${p.alpha * flicker})`;
+        ctx.fillRect(Math.round(p.x), Math.round(p.y), p.size, p.size);
+    }
+}
+
+function drawTitlePillar(ctx, x, y, w, h) {
+    ctx.fillStyle = '#1b1130';
+    ctx.fillRect(x, y, w, h);
+    ctx.fillStyle = '#291b47';
+    ctx.fillRect(x + 6, y, 8, h);
+    ctx.fillRect(x + 21, y, 10, h);
+    ctx.fillRect(x + 38, y, 8, h);
+    ctx.fillStyle = '#0e081a';
+    ctx.fillRect(x + w - 8, y, 8, h);
+    ctx.fillStyle = '#382561';
+    ctx.fillRect(x - 6, 40, w + 12, 16);
+    ctx.fillRect(x - 6, 396, w + 12, 16);
+}
+
+/* --- 6幕シネマティック・プロローグ --- */
+const prologue = {
+    canvas: document.getElementById('prologue-canvas'),
+    ctx: null,
+    slideIndex: 0,
+    animFrame: 0,
+    loopId: null,
+    slides: [
+        {
+            act: 'ACT I - THE GOLDEN ERA OF SUN & HUMANS',
+            text: 'むかしむかし、地上には 太陽の祝福を受けた\n「太陽の民」と「人間」が ともに 暮らしていた。',
+            draw: (ctx, t) => {
+                const g = ctx.createLinearGradient(0, 0, 0, 325);
+                g.addColorStop(0, '#3b1f0b'); g.addColorStop(0.65, '#8a4817'); g.addColorStop(1, '#291306');
+                ctx.fillStyle = g; ctx.fillRect(0, 0, 520, 325);
+                // 輝く太陽
+                const pulse = Math.sin(t * 0.05) * 4;
+                ctx.fillStyle = 'rgba(255, 215, 0, 0.25)';
+                ctx.beginPath(); ctx.arc(260, 105, 65 + pulse, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = '#ffcc00'; ctx.beginPath(); ctx.arc(260, 105, 42, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = '#ffff99'; ctx.beginPath(); ctx.arc(260, 105, 28, 0, Math.PI * 2); ctx.fill();
+                // 大地と神殿
+                ctx.fillStyle = '#4a260d'; ctx.fillRect(0, 225, 520, 100);
+                // 人間と太陽の騎士のシルエット
+                ctx.fillStyle = '#ffd27d';
+                ctx.fillRect(165, 175, 24, 50); ctx.fillRect(169, 156, 16, 17);
+                ctx.fillRect(315, 152, 32, 73); ctx.fillRect(321, 128, 20, 22);
+                ctx.fillRect(313, 118, 6, 14); ctx.fillRect(343, 118, 6, 14);
+            }
+        },
+        {
+            act: 'ACT II - THE GREAT ECLIPSE & WAR',
+            text: 'しかし ある日、空を覆う「皆既日食」とともに\nふたつの種族の間に 深い疑念と 戦火が 広がった……。',
+            draw: (ctx, t) => {
+                ctx.fillStyle = '#14071f'; ctx.fillRect(0, 0, 520, 325);
+                // 日食（黒い月が太陽を覆う）
+                ctx.fillStyle = '#ff4400'; ctx.beginPath(); ctx.arc(260, 95, 42, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = '#090312'; ctx.beginPath(); ctx.arc(265, 95, 39, 0, Math.PI * 2); ctx.fill();
+                // 稲妻と戦火の火の粉
+                ctx.strokeStyle = '#ff3333'; ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.moveTo(260, 140); ctx.lineTo(242, 185); ctx.lineTo(275, 210); ctx.lineTo(250, 250);
+                ctx.stroke();
+                ctx.fillStyle = '#331647'; ctx.fillRect(0, 235, 230, 90); ctx.fillRect(290, 235, 230, 90);
+            }
+        },
+        {
+            act: 'ACT III - SEALING THE UNDERGROUND KINGDOM',
+            text: '戦いの末、太陽の民は 地下の「ソラリス遺跡群」へと\n7つの光の結界によって 封じ込められた。',
+            draw: (ctx, t) => {
+                ctx.fillStyle = '#0b0714'; ctx.fillRect(0, 0, 520, 325);
+                // 封印の門と結界の魔法陣
+                ctx.fillStyle = '#432b63'; ctx.fillRect(150, 55, 220, 210);
+                ctx.fillStyle = '#150c24'; ctx.fillRect(175, 80, 170, 185);
+                ctx.strokeStyle = '#ffd700'; ctx.lineWidth = 3;
+                ctx.strokeRect(175, 80, 170, 185);
+                ctx.save();
+                ctx.translate(260, 172);
+                ctx.rotate(t * 0.01);
+                ctx.strokeRect(-32, -32, 64, 64);
+                ctx.restore();
+            }
+        },
+        {
+            act: 'ACT IV - CENTURIES OF SOLITUDE',
+            text: 'それから 数百年―― 地下王国は 忘れ去られ、\n太陽の騎士王 ソルンは ただ静かに 門を守り続けた。',
+            draw: (ctx, t) => {
+                ctx.fillStyle = '#070a14'; ctx.fillRect(0, 0, 520, 325);
+                // ステンドグラスから差し込む一筋の光
+                ctx.fillStyle = 'rgba(130, 210, 255, 0.14)';
+                ctx.beginPath();
+                ctx.moveTo(220, 0); ctx.lineTo(300, 0); ctx.lineTo(390, 325); ctx.lineTo(130, 325);
+                ctx.closePath(); ctx.fill();
+                // 玉座に佇む騎士王のシルエット
+                ctx.fillStyle = '#1e2c4a';
+                ctx.fillRect(225, 160, 70, 110);
+                ctx.fillStyle = '#4e73b8';
+                ctx.fillRect(244, 185, 32, 65);
+                ctx.fillRect(250, 162, 20, 22);
+                ctx.fillStyle = '#00d2ff';
+                ctx.fillRect(254, 170, 5, 3); ctx.fillRect(262, 170, 5, 3);
+            }
+        },
+        {
+            act: 'ACT V - THE FALL INTO GOLDEN FLOWERS',
+            text: 'そして 現代―― 伝説の山を 登った ひとりの子どもが、\n足を滑らせ 深い縦穴の底へと 落ちていった……。',
+            draw: (ctx, t) => {
+                ctx.fillStyle = '#06040a'; ctx.fillRect(0, 0, 520, 325);
+                ctx.fillStyle = 'rgba(255, 230, 120, 0.18)';
+                ctx.beginPath();
+                ctx.moveTo(205, 0); ctx.lineTo(315, 0); ctx.lineTo(390, 325); ctx.lineTo(130, 325);
+                ctx.closePath(); ctx.fill();
+                // 黄金の花畑のベッド
+                ctx.fillStyle = '#1b4d25'; ctx.fillRect(150, 275, 220, 35);
+                for (let x = 165; x < 355; x += 18) {
+                    ctx.fillStyle = '#ffea00'; ctx.fillRect(x, 272, 8, 8);
+                }
+                // 落下する子ども
+                const fallY = 120 + Math.sin(t * 0.08) * 8;
+                ctx.fillStyle = '#ff9944';
+                ctx.fillRect(250, fallY, 20, 24);
+                ctx.fillRect(252, fallY - 14, 16, 14);
+            }
+        },
+        {
+            act: 'ACT VI - AWAKENING OF THE DETERMINED SOUL',
+            text: '黄金の花の上で 目を覚ました あなたの胸には、\n運命を 切り拓く 真紅の『ケツイ』が 宿っていた――。',
+            draw: (ctx, t) => {
+                ctx.fillStyle = '#08040e'; ctx.fillRect(0, 0, 520, 325);
+                const pulse = Math.sin(t * 0.1) * 8;
+                const grad = ctx.createRadialGradient(260, 155, 5, 260, 155, 75 + pulse);
+                grad.addColorStop(0, 'rgba(255, 30, 30, 0.65)');
+                grad.addColorStop(1, 'rgba(255, 0, 0, 0)');
+                ctx.fillStyle = grad;
+                ctx.beginPath(); ctx.arc(260, 155, 80 + pulse, 0, Math.PI * 2); ctx.fill();
+
+                const heartGrid = [
+                    '..RRR.RRR..','.RRRRRRRRR.','RRWWRRRRRRR','RRWRRRRRRRR','RRRRRRRRRRR',
+                    '.RRRRRRRRR.','..RRRRRRR..','...RRRRR...','....RRR....','.....R.....'
+                ];
+                drawPixelGrid(ctx, heartGrid, { R: '#ff1a1a', W: '#ffbbbb' }, 260 - 22, 155 - 20, 4);
+            }
+        }
+    ]
+};
+
+function startPrologue() {
+    switchScreen('prologue');
+    sound.playBgm('prologue');
+    prologue.ctx = prologue.canvas.getContext('2d');
+    prologue.slideIndex = 0;
+    prologue.animFrame = 0;
+    showPrologueSlide();
+    if (prologue.loopId) cancelAnimationFrame(prologue.loopId);
+    prologueLoop();
+}
+
+function prologueLoop() {
+    if (gameState.screen !== 'prologue') return;
+    prologue.animFrame++;
+    const slide = prologue.slides[prologue.slideIndex];
+    if (slide) slide.draw(prologue.ctx, prologue.animFrame);
+    prologue.loopId = requestAnimationFrame(prologueLoop);
+}
+
+function showPrologueSlide() {
+    if (prologue.slideIndex >= prologue.slides.length) {
+        finishPrologue();
+        return;
+    }
+    const slide = prologue.slides[prologue.slideIndex];
+    document.getElementById('prologue-act-label').textContent = slide.act;
+    typeText(document.getElementById('prologue-text-box'), slide.text, 380);
+}
+
+function advancePrologue() {
+    if (gameState.isTyping) {
+        finishTyping();
+        return;
+    }
+    prologue.slideIndex++;
+    sound.seSelect();
+    showPrologueSlide();
+}
+
+function finishPrologue() {
+    switchScreen('field');
+    initField(0, 306, 382);
+}
+
+/**
+ * ============================================================================
+ * 4. 全4チャプター探索マップ・パズル・ショップ・ランダムエンカウント
+ * ============================================================================
+ */
+const SHOPS = {
+    ruins_merchant: {
+        title: '* 旅商人の露店（遺跡店）',
+        items: [
+            { name: 'モンスターキャンディ', price: 10, type: 'item', heal: 10, desc: '不思議な甘さ。HPが10回復！' },
+            { name: 'スパイダードーナツ', price: 18, type: 'item', heal: 15, desc: 'クモの巣で焼いたお菓子。HPが15回復！' },
+            { name: '古代の短剣', price: 25, type: 'weapon', atk: 5, desc: '【ぶき】攻撃力が +5 上昇する！' },
+            { name: '色あせたリボン', price: 25, type: 'armor', def: 4, desc: '【ぼうぐ】防御力が +4 上昇する！' }
+        ]
+    },
+    magma_smith: {
+        title: '* 王宮鍛冶屋の露店（溶岩回廊店）',
+        items: [
+            { name: '黄金のサンパイ', price: 32, type: 'item', heal: 99, desc: '太陽の恵みが詰まったパイ。HPが全回復！' },
+            { name: 'マグマステーキ', price: 26, type: 'item', heal: 22, desc: '熱々ジューシー！HPが22回復！' },
+            { name: '太陽のレイピア', price: 55, type: 'weapon', atk: 11, desc: '【ぶき】太陽光を宿す細剣。攻撃力 +11！' },
+            { name: '聖騎士のロケット', price: 55, type: 'armor', def: 9, desc: '【ぼうぐ】黄金の護符。防御力 +9！' }
+        ]
+    }
+};
+
+const field = {
+    canvas: document.getElementById('field-canvas'),
+    ctx: null,
+    tileSize: 40,
+    player: {
+        x: 306,
+        y: 382,
+        w: 28,
+        h: 34,
+        speed: 3.3,
+        dir: 'up',
+        walkTimer: 0,
+        walkStep: 0
+    },
+    stepCounter: 0,
+    nextEncounterSteps: 140,
+    dialogQueue: [],
+    dialogActive: false,
+    currentEntity: null,
+    shopOpen: false,
+    currentShopKey: 'ruins_merchant',
+    shopIndex: 0,
+    statusOpen: false,
+    animFrame: 0,
+    loopId: null
+};
+
+// 全4チャプターのマップデータ（16 x 12 タイル = 640 x 480）
+const AREAS = [
+    // ================= CHAPTER 1: 黄金の遺跡 =================
+    {
+        name: 'CH.1 黄金の遺跡',
+        bgm: 'area1',
+        encounterPool: ['mosslin'],
+        // 1:壁, 0:床, 2:紅絨毯, 3:黄金花, 4:石柱, 5:封印扉, 6:北ゲート(次エリア), 10:南ゲート(前エリア)
+        baseMap: [
+            [1,1,1,1,1,1,1,6,6,1,1,1,1,1,1,1],
+            [1,4,0,0,0,0,0,2,2,0,0,0,0,0,4,1],
+            [1,1,1,1,1,1,1,5,5,1,1,1,1,1,1,1],
+            [1,0,3,0,0,0,0,2,2,0,0,0,0,3,0,1],
+            [1,0,0,0,4,0,0,2,2,0,0,4,0,0,0,1],
+            [1,0,0,0,0,0,0,2,2,0,0,0,0,0,0,1],
+            [1,0,0,0,0,0,0,2,2,0,0,0,0,0,0,1],
+            [1,0,3,0,0,0,0,2,2,0,0,0,0,3,0,1],
+            [1,0,0,0,4,0,0,2,2,0,0,4,0,0,0,1],
+            [1,0,0,0,0,0,0,2,2,0,0,0,0,0,0,1],
+            [1,1,1,1,1,0,0,2,2,0,0,1,1,1,1,1],
+            [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]
+        ],
+        torches: [{ x: 180, y: 18 }, { x: 460, y: 18 }, { x: 100, y: 98 }, { x: 540, y: 98 }],
+        getEntities: () => {
+            const list = [
+                {
+                    id: 'save_0', x: 216, y: 332, w: 32, h: 32, type: 'save', portrait: 'star',
+                    dialog: [
+                        '* 黄金の花畑に 差し込む 優しい光が\n  あなたの 魂を 温かく包み込む。',
+                        '* HPが まんたんに 回復した！\n* CH.1 黄金の遺跡での 記録を セーブしました！'
+                    ]
+                },
+                {
+                    id: 'froggit', x: 416, y: 336, w: 32, h: 30, type: 'npc', portrait: 'froggit', pitch: 560,
+                    dialog: [
+                        '* ケロケロ！ 落ちたての 人間さん、ようこそケロ！',
+                        '* 北の 大きな封印扉を 開けるには、このフロアにある\n  【3つの ルーン石碑】を すべて 調べるケロ！',
+                        '* [C]キーで いつでも ステータスや 回復アイテムが 使えるケロ！'
+                    ]
+                },
+                { id: 'shop_1', x: 100, y: 210, w: 36, h: 38, type: 'shop', shopKey: 'ruins_merchant' },
+                {
+                    id: 'rune_0', x: 88, y: 132, w: 28, h: 32, type: 'rune', runeIdx: 0,
+                    dialog: ['* 西のルーン石碑を 調べた！\n* 石碑に 黄金の紋様が 浮かび上がった！']
+                },
+                {
+                    id: 'rune_1', x: 524, y: 132, w: 28, h: 32, type: 'rune', runeIdx: 1,
+                    dialog: ['* 東のルーン石碑を 調べた！\n* 石碑に 太陽の紋様が 浮かび上がった！']
+                },
+                {
+                    id: 'rune_2', x: 524, y: 292, w: 28, h: 32, type: 'rune', runeIdx: 2,
+                    dialog: ['* 南東のルーン石碑を 調べた！\n* 石碑に 希望の紋様が 浮かび上がった！']
+                }
+            ];
+            if (!gameState.story.bossResults.gargo) {
+                list.push({
+                    id: 'boss_gargo', x: 298, y: 44, w: 44, h: 46, type: 'boss', bossKey: 'gargo', portrait: 'gargo', pitch: 200,
+                    dialog: [
+                        '* ゴゴゴゴ……！\n* ワレハ 黄金遺跡ノ 番人、石像兵 ガーゴ！',
+                        '* 許可ナキ者ハ 決シテ 通サヌ……！\n* 覚悟セヨ！'
+                    ]
+                });
+            }
+            return list;
+        }
+    },
+
+    // ================= CHAPTER 2: クリスタル洞窟 =================
+    {
+        name: 'CH.2 クリスタル洞窟',
+        bgm: 'area2',
+        encounterPool: ['crysbat'],
+        // 7: 水流(橋スイッチで8:光の橋), 9: 発光クリスタル柱
+        baseMap: [
+            [1,1,1,1,1,1,1,6,6,1,1,1,1,1,1,1],
+            [1,9,0,0,0,0,0,0,0,0,0,0,0,0,9,1],
+            [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
+            [1,7,7,7,7,7,7,7,7,7,7,7,7,7,7,1],
+            [1,7,7,7,7,7,7,7,7,7,7,7,7,7,7,1],
+            [1,0,0,0,9,0,0,0,0,0,0,9,0,0,0,1],
+            [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
+            [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
+            [1,0,0,0,9,0,0,0,0,0,0,9,0,0,0,1],
+            [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
+            [1,1,1,1,1,0,0,10,10,0,0,1,1,1,1,1],
+            [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]
+        ],
+        torches: [{ x: 140, y: 18 }, { x: 500, y: 18 }],
+        getEntities: () => {
+            const list = [
+                {
+                    id: 'save_1', x: 216, y: 340, w: 32, h: 32, type: 'save', portrait: 'star',
+                    dialog: [
+                        '* 青く澄んだ 水晶の輝きが あなたの 疲れを 癒やしていく。',
+                        '* HPが まんたんに 回復した！\n* CH.2 クリスタル洞窟での 記録を セーブしました！'
+                    ]
+                },
+                {
+                    id: 'bard', x: 420, y: 336, w: 32, h: 34, type: 'npc', portrait: 'bard', pitch: 520,
+                    dialog: [
+                        '* ポロン♪ ようこそ、歌と水晶の洞窟へ！',
+                        '* 地底湖を渡るには、フロアの【3つの 水晶スイッチ】を\n  すべて 押して 虹の橋を 架けるんだよ！',
+                        '* 歌姫ルミナは 魂を【緑の盾】に変えてくる！\n  方向キーで 盾を回転させて 音符を受け止めるんだ！'
+                    ]
+                },
+                {
+                    id: 'echo_flower', x: 306, y: 248, w: 28, h: 28, type: 'npc', portrait: 'flower', pitch: 720,
+                    dialog: [
+                        '* （青く光る エコーフラワーが 過去の声を 繰り返している……）',
+                        '* 『……ソルン様、いつか また 地上の太陽を 見られるでしょうか……』'
+                    ]
+                },
+                {
+                    id: 'csw_0', x: 96, y: 212, w: 28, h: 30, type: 'crystal_sw', swIdx: 0,
+                    dialog: ['* 西の水晶スイッチを 押した！\n* 水晶が 澄んだ音を 奏でた！']
+                },
+                {
+                    id: 'csw_1', x: 516, y: 212, w: 28, h: 30, type: 'crystal_sw', swIdx: 1,
+                    dialog: ['* 東の水晶スイッチを 押した！\n* 水晶が 澄んだ音を 奏でた！']
+                },
+                {
+                    id: 'csw_2', x: 96, y: 332, w: 28, h: 30, type: 'crystal_sw', swIdx: 2,
+                    dialog: ['* 南西の水晶スイッチを 押した！\n* 水晶が 澄んだ音を 奏でた！']
+                }
+            ];
+            if (!gameState.story.bossResults.lumina) {
+                list.push({
+                    id: 'boss_lumina', x: 300, y: 48, w: 40, h: 46, type: 'boss', bossKey: 'lumina', portrait: 'lumina', pitch: 640,
+                    dialog: [
+                        '* ラララ〜♪ ……あら、素敵なお客さま！\n* わたくしは 深淵の歌姫 ルミナ。',
+                        '* あなたの 魂、とっても 綺麗な音色が しそう！\n* さあ、緑の盾を 構えて わたくしと 協奏しましょう♪'
+                    ]
+                });
+            }
+            return list;
+        }
+    },
+
+    // ================= CHAPTER 3: 灼熱の溶岩回廊 =================
+    {
+        name: 'CH.3 灼熱の溶岩回廊',
+        bgm: 'area3',
+        encounterPool: ['magmalin'],
+        // 11: 溶岩(レバーで12:鉄の橋に変化), 13: 溶岩柱
+        baseMap: [
+            [1,1,1,1,1,1,1,6,6,1,1,1,1,1,1,1],
+            [1,13,0,0,0,0,0,0,0,0,0,0,0,0,13,1],
+            [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
+            [1,11,11,11,11,11,11,11,11,11,11,11,11,11,11,1],
+            [1,11,11,11,11,11,11,11,11,11,11,11,11,11,11,1],
+            [1,0,0,0,13,0,0,0,0,0,0,13,0,0,0,1],
+            [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
+            [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
+            [1,0,0,0,13,0,0,0,0,0,0,13,0,0,0,1],
+            [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
+            [1,1,1,1,1,0,0,10,10,0,0,1,1,1,1,1],
+            [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]
+        ],
+        torches: [{ x: 140, y: 18 }, { x: 500, y: 18 }],
+        getEntities: () => {
+            const list = [
+                {
+                    id: 'save_2', x: 216, y: 340, w: 32, h: 32, type: 'save', portrait: 'star',
+                    dialog: [
+                        '* 溶岩の熱気の中でも、あなたの『ケツイ』は 揺るがない。',
+                        '* HPが まんたんに 回復した！\n* CH.3 灼熱の溶岩回廊での 記録を セーブしました！'
+                    ]
+                },
+                { id: 'shop_2', x: 460, y: 210, w: 36, h: 38, type: 'shop', shopKey: 'magma_smith' },
+                {
+                    id: 'magma_lever', x: 104, y: 212, w: 28, h: 30, type: 'magma_lever',
+                    dialog: [
+                        '* 重厚な 鉄のレバーを 引き下ろした！',
+                        '* ゴゴゴ……！ 溶岩の川の上に 頑丈な鉄橋が 降りてきた！'
+                    ]
+                }
+            ];
+            if (!gameState.story.bossResults.ignis) {
+                list.push({
+                    id: 'boss_ignis', x: 298, y: 46, w: 44, h: 48, type: 'boss', bossKey: 'ignis', portrait: 'ignis', pitch: 280,
+                    dialog: [
+                        '* ハッハッハ！ よくぞ この 灼熱の回廊まで 辿り着いたな！',
+                        '* オレは 太陽騎士団 近衛隊長 イグニス！\n* 王のもとへ 行きたければ、オレの 紅蓮の炎を 飛び越えてみせろ！'
+                    ]
+                });
+            }
+            return list;
+        }
+    },
+
+    // ================= CHAPTER 4: 王宮の審判の間 =================
+    {        name: 'CH.4 王宮の審判の間',
+        bgm: 'area4',
+        encounterPool: [],
+        baseMap: [
+            [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
+            [1,4,0,0,0,0,0,2,2,0,0,0,0,0,4,1],
+            [1,0,0,0,0,0,0,2,2,0,0,0,0,0,0,1],
+            [1,4,0,0,0,0,0,2,2,0,0,0,0,0,4,1],
+            [1,0,0,0,0,0,0,2,2,0,0,0,0,0,0,1],
+            [1,4,0,0,0,0,0,2,2,0,0,0,0,0,4,1],
+            [1,0,0,0,0,0,0,2,2,0,0,0,0,0,0,1],
+            [1,4,0,0,0,0,0,2,2,0,0,0,0,0,4,1],
+            [1,0,0,0,0,0,0,2,2,0,0,0,0,0,0,1],
+            [1,0,0,0,0,0,0,2,2,0,0,0,0,0,0,1],
+            [1,1,1,1,1,0,0,10,10,0,0,1,1,1,1,1],
+            [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]
+        ],
+        torches: [
+            { x: 140, y: 18 }, { x: 500, y: 18 },
+            { x: 60, y: 138 }, { x: 580, y: 138 },
+            { x: 60, y: 298 }, { x: 580, y: 298 }
+        ],
+        getEntities: () => {
+            const list = [
+                {
+                    id: 'save_3', x: 216, y: 344, w: 32, h: 32, type: 'save', portrait: 'star',
+                    dialog: [
+                        '* ステンドグラスから 降り注ぐ 荘厳な太陽の光が\n  あなたの すべての歩みを 照らし出す。',
+                        '* HPが まんたんに 回復した！\n* 最後の審判を前に、強い『ケツイ』を セーブした！'
+                    ]
+                }
+            ];
+            if (!gameState.story.bossResults.soln) {
+                const kills = gameState.story.killedCount;
+                const spares = gameState.story.sparedCount;
+                let introLines = [];
+
+                if (kills === 0) {
+                    introLines = [
+                        `* …………人間よ。ここまで ただの一人も 傷つけずに 来たのか。\n  （和解した魂: ${spares} ／ 奪った命: 0）`,
+                        '* ガーゴも、ルミナも、イグニスも……皆 お前の 優しさに 心を 開いた。',
+                        '* だが 私は 太陽の騎士王 ソルン。\n  王国の 最後の盾として、お前の『ケツイ』の 真価を 試させてもらう！'
+                    ];
+                } else if (spares === 0 && kills >= 3) {
+                    introLines = [
+                        `* …………。お前の 手は 塵に まみれている。\n  （奪った命: ${kills} ／ LV: ${gameState.player.lv}）`,
+                        '* 誰も 許さず、すべてを 打ち砕いて ここまで 進んできたか……。\n* 太陽の騎士王 ソルンの名において、お前を ここで 止める！'
+                    ];
+                } else {
+                    introLines = [
+                        `* …………人間よ。お前の 歩んできた 道は 私の目に 映っている。\n  （和解した魂: ${spares} ／ 奪った命: ${kills}）`,
+                        '* 優しさと 迷いを 抱えながら 進み続ける その魂……\n* 我が 太陽の槍で 審判を 下そう！'
+                    ];
+                }
+
+                list.push({
+                    id: 'boss_soln', x: 298, y: 66, w: 44, h: 50, type: 'boss', bossKey: 'soln', portrait: 'soln', pitch: 240,
+                    dialog: introLines
+                });
+            }
+            return list;
+        }
+    }
+];
+
+// 主人公スプライト（4方向×歩行）
+const playerSprites = {
+    palette: {
+        H: '#593118', h: '#784423', S: '#ffd466', E: '#2b1608',
+        B: '#2b65d9', P: '#ff66b2', U: '#283655', F: '#4a2b13'
+    },
+    down: [
+        ['....HHHHHH....','..HHHHHHHHHH..','.HHHHHHHHHHHH.','.HHhHHHHHHhHH.','.HHSSSSSSSSHH.','.HHSEESSEESHH.','.HHSSSSSSSSHH.','..HHSSSSSSHH..','...BBBBBBBB...','..BBBBBBBBBB..','..PPPPPPPPPP..','..BBBBBBBBBB..','..SSBBBBBBSS..','...UUUUUUUU...','...UUU..UUU...','...FFF..FFF...','..............'],
+        ['....HHHHHH....','..HHHHHHHHHH..','.HHHHHHHHHHHH.','.HHhHHHHHHhHH.','.HHSSSSSSSSHH.','.HHSEESSEESHH.','.HHSSSSSSSSHH.','..HHSSSSSSHH..','...BBBBBBBB...','..BBBBBBBBBB..','..PPPPPPPPPP..','.SSBBBBBBBB...','...BBBBBBBBSS.','...UUUUUUUU...','...UUU........','...FFF..UUU...','........FFF...'],
+        ['....HHHHHH....','..HHHHHHHHHH..','.HHHHHHHHHHHH.','.HHhHHHHHHhHH.','.HHSSSSSSSSHH.','.HHSEESSEESHH.','.HHSSSSSSSSHH.','..HHSSSSSSHH..','...BBBBBBBB...','..BBBBBBBBBB..','..PPPPPPPPPP..','...BBBBBBBBSS.','.SSBBBBBBBB...','...UUUUUUUU...','........UUU...','...UUU..FFF...','...FFF........']
+    ],
+    up: [
+        ['....HHHHHH....','..HHHHHHHHHH..','.HHHHHHHHHHHH.','.HHhHHHHHHhHH.','.HHHHHHHHHHHH.','.HHHHHHHHHHHH.','.HHHHHHHHHHHH.','..HHHHHHHHHH..','...BBBBBBBB...','..BBBBBBBBBB..','..PPPPPPPPPP..','..BBBBBBBBBB..','..SSBBBBBBSS..','...UUUUUUUU...','...UUU..UUU...','...FFF..FFF...','..............'],
+        ['....HHHHHH....','..HHHHHHHHHH..','.HHHHHHHHHHHH.','.HHhHHHHHHhHH.','.HHHHHHHHHHHH.','.HHHHHHHHHHHH.','.HHHHHHHHHHHH.','..HHHHHHHHHH..','...BBBBBBBB...','..BBBBBBBBBB..','..PPPPPPPPPP..','.SSBBBBBBBB...','...BBBBBBBBSS.','...UUUUUUUU...','...UUU........','...FFF..UUU...','........FFF...'],
+        ['....HHHHHH....','..HHHHHHHHHH..','.HHHHHHHHHHHH.','.HHhHHHHHHhHH.','.HHHHHHHHHHHH.','.HHHHHHHHHHHH.','.HHHHHHHHHHHH.','..HHHHHHHHHH..','...BBBBBBBB...','..BBBBBBBBBB..','..PPPPPPPPPP..','...BBBBBBBBSS.','.SSBBBBBBBB...','...UUUUUUUU...','........UUU...','...UUU..FFF...','...FFF........']
+    ],
+    left: [
+        ['....HHHHHH....','..HHHHHHHHHH..','.HHHHHHHHHHH..','.HHhHHHHHHH...','.HHSSSSSSHH...','.HHSEESSSHH...','.HHSSSSSSHH...','..HHSSSSHH....','...BBBBBBB....','..BBBBBBBBB...','..PPPPPPPPP...','..BBBBSSBBB...','..BBBBSSBBB...','...UUUUUUU....','...UUU.UUU....','..FFF..FFF....','..............'],
+        ['....HHHHHH....','..HHHHHHHHHH..','.HHHHHHHHHHH..','.HHhHHHHHHH...','.HHSSSSSSHH...','.HHSEESSSHH...','.HHSSSSSSHH...','..HHSSSSHH....','...BBBBBBB....','..BBBBBBBBB...','..PPPPPPPPP...','..BBBBBBBB....','...BBBBSS.....','...UUUUUUU....','..UUU...UUU...','.FFF.....FFF..','..............'],
+        ['....HHHHHH....','..HHHHHHHHHH..','.HHHHHHHHHHH..','.HHhHHHHHHH...','.HHSSSSSSHH...','.HHSEESSSHH...','.HHSSSSSSHH...','..HHSSSSHH....','...BBBBBBB....','..BBBBBBBBB...','..PPPPPPPPP...','...BBBBBBBB...','.....SSBBBB...','...UUUUUUU....','....UUUUU.....','....FFFFF.....','..............']
+    ],
+    right: [
+        ['....HHHHHH....','..HHHHHHHHHH..','..HHHHHHHHHHH.','...HHHHHHHhHH.','...HHSSSSSSHH.','...HHSSSEESHH.','...HHSSSSSSHH.','....HHSSSSHH..','....BBBBBBB...','...BBBBBBBBB..','...PPPPPPPPP..','...BBBSSBBBB..','...BBBSSBBBB..','....UUUUUUU...','....UUU.UUU...','....FFF..FFF..','..............'],
+        ['....HHHHHH....','..HHHHHHHHHH..','..HHHHHHHHHHH.','...HHHHHHHhHH.','...HHSSSSSSHH.','...HHSSSEESHH.','...HHSSSSSSHH.','....HHSSSSHH..','....BBBBBBB...','...BBBBBBBBB..','...PPPPPPPPP..','....BBBBBBBB..','.....SSBBBB...','....UUUUUUU...','...UUU...UUU..','..FFF.....FFF.','..............'],
+        ['....HHHHHH....','..HHHHHHHHHH..','..HHHHHHHHHHH.','...HHHHHHHhHH.','...HHSSSSSSHH.','...HHSSSEESHH.','...HHSSSSSSHH.','....HHSSSSHH..','....BBBBBBB...','...BBBBBBBBB..','...PPPPPPPPP..','...BBBBBBBB...','...BBBBSS.....','....UUUUUUU...','.....UUUUU....','.....FFFFF....','..............']
+    ]
+};
+
+let currentMapGrid = [];
+let currentEntities = [];
+
+function initField(areaIdx = null, spawnX = null, spawnY = null) {
+    field.ctx = field.canvas.getContext('2d');
+    if (areaIdx !== null) gameState.story.areaIndex = areaIdx;
+    const idx = gameState.story.areaIndex;
+    const area = AREAS[idx];
+
+    currentMapGrid = area.baseMap.map(row => [...row]);
+    if (idx === 0 && gameState.story.ruinsDoorOpen) {
+        currentMapGrid[2][7] = 2;
+        currentMapGrid[2][8] = 2;
+    }
+    if (idx === 1 && gameState.story.crystalBridgeOpen) {
+        currentMapGrid[3][7] = 8; currentMapGrid[3][8] = 8;
+        currentMapGrid[4][7] = 8; currentMapGrid[4][8] = 8;
+    }
+    if (idx === 2 && gameState.story.magmaBridgeOpen) {
+        currentMapGrid[3][7] = 12; currentMapGrid[3][8] = 12;
+        currentMapGrid[4][7] = 12; currentMapGrid[4][8] = 12;
+    }
+
+    currentEntities = area.getEntities();
+
+    if (spawnX !== null && spawnY !== null) {
+        field.player.x = spawnX;
+        field.player.y = spawnY;
+        gameState.story.playerX = spawnX;
+        gameState.story.playerY = spawnY;
+    } else {
+        field.player.x = gameState.story.playerX;
+        field.player.y = gameState.story.playerY;
+    }
+
+    field.dialogActive = false;
+    field.shopOpen = false;
+    field.statusOpen = false;
+    field.stepCounter = 0;
+    field.nextEncounterSteps = 130 + Math.floor(Math.random() * 80);
+
+    document.getElementById('field-dialog').classList.remove('active');
+    document.getElementById('shop-modal').classList.remove('active');
+    document.getElementById('field-status-modal').classList.remove('active');
+
+    updatePlayerHudUI();
+    sound.playBgm(area.bgm);
+
+    if (field.loopId) cancelAnimationFrame(field.loopId);
+    fieldLoop();
+}
+
+function fieldLoop() {
+    if (gameState.screen !== 'field') return;
+    field.animFrame++;
+    updateField();
+    drawField();
+    field.loopId = requestAnimationFrame(fieldLoop);
+}
+
+function updateField() {
+    if (field.dialogActive || field.shopOpen || field.statusOpen) return;
+
+    const p = field.player;
+    let dx = 0;
+    let dy = 0;
+
+    if (gameState.keys['ArrowUp'] || gameState.keys['KeyW']) { dy -= p.speed; p.dir = 'up'; }
+    if (gameState.keys['ArrowDown'] || gameState.keys['KeyS']) { dy += p.speed; p.dir = 'down'; }
+    if (gameState.keys['ArrowLeft'] || gameState.keys['KeyA']) { dx -= p.speed; p.dir = 'left'; }
+    if (gameState.keys['ArrowRight'] || gameState.keys['KeyD']) { dx += p.speed; p.dir = 'right'; }
+
+    if (dx !== 0 || dy !== 0) {
+        p.walkTimer++;
+        const cycle = Math.floor(p.walkTimer / 8) % 4;
+        p.walkStep = [0, 1, 0, 2][cycle];
+
+        let moved = false;
+        if (!checkFieldCollision(p.x + dx, p.y, p.w, p.h)) { p.x += dx; moved = true; }
+        if (!checkFieldCollision(p.x, p.y + dy, p.w, p.h)) { p.y += dy; moved = true; }
+
+        if (moved) {
+            gameState.story.playerX = p.x;
+            gameState.story.playerY = p.y;
+            field.stepCounter++;
+
+            // ランダムエンカウント判定（通常モンスター）
+            const pool = AREAS[gameState.story.areaIndex].encounterPool;
+            if (pool && pool.length > 0 && field.stepCounter >= field.nextEncounterSteps) {
+                field.stepCounter = 0;
+                field.nextEncounterSteps = 150 + Math.floor(Math.random() * 90);
+                const enemyKey = pool[Math.floor(Math.random() * pool.length)];
+                triggerBattleEncounter(enemyKey);
+                return;
+            }
+        }
+    } else {
+        p.walkTimer = 0;
+        p.walkStep = 0;
+    }
+
+    // エリア移動ポータル判定
+    const cx = p.x + p.w / 2;
+    const cy = p.y + p.h - 6;
+    const tx = Math.floor(cx / field.tileSize);
+    const ty = Math.floor(cy / field.tileSize);
+    if (ty >= 0 && ty < currentMapGrid.length && tx >= 0 && tx < currentMapGrid[0].length) {
+        const tile = currentMapGrid[ty][tx];
+        if (tile === 6) {
+            sound.seSelect();
+            initField(gameState.story.areaIndex + 1, 306, 375);
+            return;
+        } else if (tile === 10 && gameState.story.areaIndex > 0) {
+            sound.seSelect();
+            initField(gameState.story.areaIndex - 1, 306, 65);
+            return;
+        }
+    }
+
+    // ボス接近イベント
+    const boss = currentEntities.find(e => e.type === 'boss');
+    if (boss) {
+        const dist = Math.hypot((p.x + p.w / 2) - (boss.x + boss.w / 2), (p.y + p.h / 2) - (boss.y + boss.h / 2));
+        if (dist < 62) {
+            startFieldDialog(boss);
+        }
+    }
+}
+
+function checkFieldCollision(nx, ny, nw, nh) {
+    const footX = nx + 5;
+    const footY = ny + nh - 12;
+    const footW = nw - 10;
+    const footH = 12;
+
+    const corners = [
+        [footX, footY],
+        [footX + footW, footY],
+        [footX, footY + footH],
+        [footX + footW, footY + footH]
+    ];
+
+    for (const [cx, cy] of corners) {
+        const tx = Math.floor(cx / field.tileSize);
+        const ty = Math.floor(cy / field.tileSize);
+        if (ty < 0 || ty >= currentMapGrid.length || tx < 0 || tx >= currentMapGrid[0].length) return true;
+        const tile = currentMapGrid[ty][tx];
+        if ([1, 4, 5, 7, 9, 11, 13].includes(tile)) return true;
+    }
+
+    for (const ent of currentEntities) {
+        if (
+            footX < ent.x + ent.w &&
+            footX + footW > ent.x &&
+            footY < ent.y + ent.h &&
+            footY + footH > ent.y
+        ) {
+            return true;
+        }
+    }
+    return false;
+}
+
+function interactField() {
+    if (field.shopOpen) {
+        buyShopItem();
+        return;
+    }
+    if (field.statusOpen) {
+        toggleFieldStatus();
+        return;
+    }
+    if (field.dialogActive) {
+        if (gameState.isTyping) finishTyping();
+        else advanceFieldDialog();
+        return;
+    }
+
+    const p = field.player;
+    const reach = 32;
+    let checkX = p.x + p.w / 2;
+    let checkY = p.y + p.h / 2;
+
+    if (p.dir === 'up') checkY -= reach;
+    if (p.dir === 'down') checkY += reach;
+    if (p.dir === 'left') checkX -= reach;
+    if (p.dir === 'right') checkX += reach;
+
+    for (const ent of currentEntities) {
+        if (
+            checkX >= ent.x - 10 && checkX <= ent.x + ent.w + 10 &&
+            checkY >= ent.y - 10 && checkY <= ent.y + ent.h + 10
+        ) {
+            startFieldDialog(ent);
+            return;
+        }
+    }
+}
+
+/* --- フィールド・ステータス＆アイテム使用ウィンドウ --- */
+function toggleFieldStatus() {
+    if (field.dialogActive || field.shopOpen) return;
+    field.statusOpen = !field.statusOpen;
+    const modal = document.getElementById('field-status-modal');
+    if (field.statusOpen) {
+        sound.seSelect();
+        renderFieldStatus();
+        modal.classList.add('active');
+    } else {
+        sound.seCancel();
+        modal.classList.remove('active');
+    }
+}
+
+function renderFieldStatus() {
+    const p = gameState.player;
+    document.getElementById('st-lv-hp').textContent = `LV ${p.lv}   HP ${p.hp}/${p.maxHp}   EXP ${p.exp}`;
+    document.getElementById('st-atk-def').textContent = `ATK ${10 + (p.lv - 1) * 4}(+${p.weapon.atk})  DEF ${10 + (p.lv - 1) * 2}(+${p.armor.def})`;
+    document.getElementById('st-weapon').textContent = `ぶき：${p.weapon.name}`;
+    document.getElementById('st-armor').textContent = `ぼうぐ：${p.armor.name}`;
+
+    const listEl = document.getElementById('st-items-list');
+    listEl.innerHTML = '';
+    if (p.items.length === 0) {
+        listEl.innerHTML = '<div style="color:#666;">（もちものは ありません）</div>';
+    } else {
+        p.items.forEach((it, idx) => {
+            const row = document.createElement('div');
+            row.className = 'inv-item-row';
+            row.innerHTML = `<span>♥ ${it.name}</span><span style="color:#00ff00; font-size:12px;">+${it.heal}HP</span>`;
+            row.addEventListener('click', () => {
+                const used = p.items.splice(idx, 1)[0];
+                p.hp = Math.min(p.maxHp, p.hp + used.heal);
+                sound.seHeal();
+                updatePlayerHudUI();
+                renderFieldStatus();
+            });
+            listEl.appendChild(row);
+        });
+    }
+}
+
+/* --- ショップ制御 --- */
+function openShop(shopKey) {
+    field.shopOpen = true;
+    field.currentShopKey = shopKey;
+    field.shopIndex = 0;
+    sound.playBgm('shop');
+    sound.seSelect();
+    document.getElementById('shop-title').textContent = SHOPS[shopKey].title;
+    document.getElementById('shop-modal').classList.add('active');
+    renderShop();
+}
+
+function closeShop() {
+    field.shopOpen = false;
+    sound.seCancel();
+    document.getElementById('shop-modal').classList.remove('active');
+    sound.playBgm(AREAS[gameState.story.areaIndex].bgm);
+}
+
+function renderShop() {
+    document.getElementById('shop-gold').textContent = gameState.player.gold;
+    const listEl = document.getElementById('shop-list');
+    listEl.innerHTML = '';
+
+    const catalog = SHOPS[field.currentShopKey].items;
+    const entries = [...catalog, { name: '店を出る', price: 0, type: 'exit', desc: 'また いつでも 立ち寄ってくれよな！' }];
+    entries.forEach((item, idx) => {
+        const row = document.createElement('div');
+        row.className = 'shop-item' + (idx === field.shopIndex ? ' selected' : '');
+        const priceLabel = item.type === 'exit' ? '' : `${item.price} G`;
+        row.innerHTML = `<span>${idx === field.shopIndex ? '♥ ' : '　'}${item.name}</span><span>${priceLabel}</span>`;
+        row.addEventListener('click', () => {
+            field.shopIndex = idx;
+            renderShop();
+            buyShopItem();
+        });
+        listEl.appendChild(row);
+    });
+
+    document.getElementById('shop-desc').textContent = '* ' + entries[field.shopIndex].desc;
+}
+
+function buyShopItem() {
+    const catalog = SHOPS[field.currentShopKey].items;
+    const entries = [...catalog, { name: '店を出る', price: 0, type: 'exit', desc: '' }];
+    const item = entries[field.shopIndex];
+    if (item.type === 'exit') {
+        closeShop();
+        return;
+    }
+
+    const p = gameState.player;
+    if (p.gold < item.price) {
+        sound.seCancel();
+        document.getElementById('shop-desc').textContent = '* おっと、お金が 足りないみたいだぜ！';
+        return;
+    }
+
+    if (item.type === 'item') {
+        if (p.items.length >= 8) {
+            sound.seCancel();
+            document.getElementById('shop-desc').textContent = '* もちものが いっぱいだ！（最大8個まで）';
+            return;
+        }
+        p.gold -= item.price;
+        p.items.push({ name: item.name, heal: item.heal, desc: item.desc });
+        sound.seBuy();
+        document.getElementById('shop-desc').textContent = `* ${item.name}を 購入した！ まいどあり！`;
+    } else if (item.type === 'weapon') {
+        p.gold -= item.price;
+        p.weapon = { name: item.name, atk: item.atk };
+        sound.seBuy();
+        document.getElementById('shop-desc').textContent = `* ${item.name}を 装備した！ 攻撃力が上がった！`;
+    } else if (item.type === 'armor') {
+        p.gold -= item.price;
+        p.armor = { name: item.name, def: item.def };
+        sound.seBuy();
+        document.getElementById('shop-desc').textContent = `* ${item.name}を 装備した！ 防御力が上がった！`;
+    }
+
+    updatePlayerHudUI();
+    document.getElementById('shop-gold').textContent = p.gold;
+}
+
+/* --- 会話用ドット絵ポートレート --- */
+function drawDialogPortrait(type) {
+    const canvas = document.getElementById('dialog-portrait-canvas');
+    const ctx = canvas.getContext('2d');
+    ctx.clearRect(0, 0, 64, 64);
+
+    if (!type || type === 'star') {
+        canvas.classList.remove('visible');
+        return;
+    }
+    canvas.classList.add('visible');
+
+    if (type === 'froggit') {
+        const grid = [
+            '..WWWW....WWWW..','.WBBBBW..WBBBBW.','.WBBBBWWWWBBBBW.','.WWWWWWWWWWWWWW.',
+            'WWWWWWWWWWWWWWWW','WWBBBBWWWWBBBBWW','WWWWWWWWWWWWWWWW','WBBBBBBBBBBBBBBW',
+            '.WBBBBBBBBBBBBW.','..WWWWWWWWWWWW..'
+        ];
+        drawPixelGrid(ctx, grid, { W: '#ffffff', B: '#140c24' }, 0, 12, 4);
+    } else if (type === 'bard') {
+        const grid = [
+            '....PPPPPPPP....','..PPPPPPPPPPPP..','..PPSSSSSSSSPP..','..PPSEESSEESPP..',
+            '..PPSSSSSSSSPP..','...PPSSSSSSPP...','....BBBBBBBB....','...BBBBBBBBBB...'
+        ];
+        drawPixelGrid(ctx, grid, { P: '#00d2ff', S: '#ffe0b3', E: '#140c24', B: '#3b4cca' }, 0, 14, 4);
+    } else if (type === 'flower') {
+        const grid = [
+            '.....CCCCCC.....','...CCCCCCCCCC...','..CCCCYYYYCCCC..','..CCCYYYYYYCCC..',
+            '...CCCCCCCCCC...','.....GGGGGG.....','......GGGG......','.....GGGGGG.....'
+        ];
+        drawPixelGrid(ctx, grid, { C: '#33e6ff', Y: '#ffff66', G: '#2eb85c' }, 0, 14, 4);
+    } else if (type === 'gargo') {
+        const grid = [
+            '.GGGGGGGGGGGGGG.','GGGGGGGGGGGGGGGG','GGDDDDGGGGDDDDGG','GGDRRDGGGGDRRDGG',
+            'GGGGGGGGGGGGGGGG','GGGDDDDDDDDDDGGG','GGGDDDDDDDDDDGGG','GGGGGGGGGGGGGGGG'
+        ];
+        drawPixelGrid(ctx, grid, { G: '#8e94a8', D: '#222530', R: '#ff4444' }, 0, 14, 4);
+    } else if (type === 'lumina') {
+        const grid = [
+            '....CCCCCCCC....','..CCCCCCCCCCCC..','.CCCCSSSSSSCCCC.','.CCCSSEEEESSCCC.',
+            '.CCCSSSSSSSSCCC.','..CCCSSSSSSCCC..','...BBBBBBBBBB...','..BBBBBBBBBBBB..'
+        ];
+        drawPixelGrid(ctx, grid, { C: '#66f2ff', S: '#fff0f5', E: '#00a86b', B: '#ff66b2' }, 0, 14, 4);
+    } else if (type === 'ignis') {
+        const grid = [
+            '...FFFFFFFFFF...','..FFFFFFFFFFFF..','.FFRRRRRRRRRRFF.','.FFRYYYYRYYYYRF.',
+            '.FFRRRRRRRRRRFF.','..FFRRRRRRRRFF..','...GGGGGGGGGG...','..GGGGGGGGGGGG..'
+        ];
+        drawPixelGrid(ctx, grid, { F: '#ff9900', R: '#cc2200', Y: '#ffff00', G: '#444444' }, 0, 14, 4);
+    } else if (type === 'soln') {
+        const grid = [
+            '..GG........GG..','..GGG.SSSS.GGG..','...GGGGGGGGGG...','...SSSSSSSSSS...',
+            '..SSSSSSSSSSSS..','..SSDDDDDDDDSS..','..SSDCBBBBCDSS..','..SSDDDDDDDDSS...',
+            '...SSSSSSSSSS...','....SSSSSSSS....'
+        ];
+        drawPixelGrid(ctx, grid, { G: '#ffd700', S: '#dce6f5', D: '#1b2236', C: '#00d2ff', B: '#ffffff' }, 0, 12, 4);
+    }
+}
+
+function startFieldDialog(entity) {
+    if (entity.type === 'shop') {
+        openShop(entity.shopKey);
+        return;
+    }
+
+    field.dialogActive = true;
+    field.currentEntity = entity;
+    field.dialogQueue = [...entity.dialog];
+    document.getElementById('field-dialog').classList.add('active');
+    drawDialogPortrait(entity.portrait);
+
+    if (entity.type === 'save') {
+        sound.seSave();
+        gameState.player.hp = gameState.player.maxHp;
+        updatePlayerHudUI();
+        saveGameToStorage();
+    } else if (entity.type === 'rune') {
+        sound.seSwitch();
+        gameState.story.ruinsSwitches[entity.runeIdx] = true;
+        if (gameState.story.ruinsSwitches.every(Boolean) && !gameState.story.ruinsDoorOpen) {
+            gameState.story.ruinsDoorOpen = true;
+            currentMapGrid[2][7] = 2;
+            currentMapGrid[2][8] = 2;
+            field.dialogQueue.push('* 遠くで 重厚な石の扉が 開く音が 響いた！');
+            setTimeout(() => sound.seDoorOpen(), 400);
+        }
+    } else if (entity.type === 'crystal_sw') {
+        sound.seSwitch();
+        gameState.story.crystalSwitches[entity.swIdx] = true;
+        if (gameState.story.crystalSwitches.every(Boolean) && !gameState.story.crystalBridgeOpen) {
+            gameState.story.crystalBridgeOpen = true;
+            currentMapGrid[3][7] = 8; currentMapGrid[3][8] = 8;
+            currentMapGrid[4][7] = 8; currentMapGrid[4][8] = 8;
+            field.dialogQueue.push('* 3つの水晶が 共鳴し、地底湖に 虹の光の橋が 架かった！');
+            setTimeout(() => sound.seDoorOpen(), 400);
+        }
+    } else if (entity.type === 'magma_lever') {
+        sound.seSwitch();
+        if (!gameState.story.magmaBridgeOpen) {
+            gameState.story.magmaBridgeOpen = true;
+            currentMapGrid[3][7] = 12; currentMapGrid[3][8] = 12;
+            currentMapGrid[4][7] = 12; currentMapGrid[4][8] = 12;
+            setTimeout(() => sound.seDoorOpen(), 400);
+        }
+    } else {
+        sound.seSelect();
+    }
+
+    advanceFieldDialog();
+}
+
+function advanceFieldDialog() {
+    if (field.dialogQueue.length === 0) {
+        field.dialogActive = false;
+        document.getElementById('field-dialog').classList.remove('active');
+
+        if (field.currentEntity && field.currentEntity.type === 'boss') {
+            triggerBattleEncounter(field.currentEntity.bossKey);
+        }
+        return;
+    }
+
+    const line = field.dialogQueue.shift();
+    const pitch = field.currentEntity.pitch || 420;
+    typeText(document.getElementById('dialog-text'), line, pitch);
+}
+
+/* --- 4チャプター対応の高精細マップ描画 --- */
+function drawField() {
+    const ctx = field.ctx;
+    const ts = field.tileSize;
+    const t = field.animFrame;
+    const areaIdx = gameState.story.areaIndex;
+    ctx.clearRect(0, 0, 640, 480);
+
+    const palettes = [
+        { wallBase: '#2d1442', wallTop: '#4e2770', wallMid: '#3d1d59', floorBg: '#170b24', floorTile: '#1f1030' },
+        { wallBase: '#0d2542', wallTop: '#1d4c80', wallMid: '#153861', floorBg: '#081324', floorTile: '#0e1f38' },
+        { wallBase: '#3d120c', wallTop: '#752618', wallMid: '#591b11', floorBg: '#1f0805', floorTile: '#2b0c08' },
+        { wallBase: '#332211', wallTop: '#664726', wallMid: '#4d341b', floorBg: '#1a1108', floorTile: '#26190c' }
+    ];
+    const pal = palettes[areaIdx] || palettes[0];
+
+    for (let r = 0; r < currentMapGrid.length; r++) {
+        for (let c = 0; c < currentMapGrid[r].length; c++) {
+            const tile = currentMapGrid[r][c];
+            const x = c * ts;
+            const y = r * ts;
+
+            if (tile === 1) {
+                ctx.fillStyle = pal.wallBase;
+                ctx.fillRect(x, y, ts, ts);
+                ctx.fillStyle = pal.wallTop;
+                ctx.fillRect(x + 1, y + 1, ts - 2, 12);
+                ctx.fillStyle = pal.wallMid;
+                ctx.fillRect(x + 2, y + 15, 17, 10);
+                ctx.fillRect(x + 21, y + 15, 17, 10);
+                ctx.fillRect(x + 10, y + 27, 20, 10);
+                ctx.fillStyle = '#09040f';
+                ctx.fillRect(x, y + ts - 3, ts, 3);
+            } else if (tile === 5) {
+                ctx.fillStyle = '#4a3d5c';
+                ctx.fillRect(x, y, ts, ts);
+                ctx.strokeStyle = '#ffd700';
+                ctx.lineWidth = 2;
+                ctx.strokeRect(x + 4, y + 4, ts - 8, ts - 8);
+                ctx.fillStyle = '#ffd700';
+                ctx.fillRect(x + 16, y + 16, 8, 8);
+            } else if (tile === 7) {
+                ctx.fillStyle = '#093466';
+                ctx.fillRect(x, y, ts, ts);
+                const wave = Math.sin(t * 0.08 + c * 0.7) * 4;
+                ctx.fillStyle = '#1868b8';
+                ctx.fillRect(x + 4 + wave, y + 10, 16, 3);
+                ctx.fillRect(x + 14 - wave, y + 26, 18, 3);
+            } else if (tile === 8) {
+                ctx.fillStyle = '#093466';
+                ctx.fillRect(x, y, ts, ts);
+                ctx.fillStyle = '#33e6ff';
+                ctx.fillRect(x + 2, y, ts - 4, ts);
+                ctx.fillStyle = '#b3f7ff';
+                ctx.fillRect(x + 8, y + 4, ts - 16, ts - 8);
+            } else if (tile === 11) {
+                // 溶岩河川アニメーション
+                ctx.fillStyle = '#cc2900';
+                ctx.fillRect(x, y, ts, ts);
+                const bubble = Math.sin(t * 0.1 + c * 0.9) * 4;
+                ctx.fillStyle = '#ff8c00';
+                ctx.fillRect(x + 6 + bubble, y + 8, 14, 6);
+                ctx.fillStyle = '#ffff00';
+                ctx.fillRect(x + 18 - bubble, y + 24, 10, 4);
+            } else if (tile === 12) {
+                // 溶岩上の鉄の橋
+                ctx.fillStyle = '#cc2900';
+                ctx.fillRect(x, y, ts, ts);
+                ctx.fillStyle = '#555b66';
+                ctx.fillRect(x + 2, y, ts - 4, ts);
+                ctx.fillStyle = '#8b93a1';
+                ctx.fillRect(x + 4, y + 4, ts - 8, 6);
+                ctx.fillRect(x + 4, y + 24, ts - 8, 6);
+            } else if (tile === 2 || tile === 6 || tile === 10) {
+                ctx.fillStyle = pal.floorBg;
+                ctx.fillRect(x, y, ts, ts);
+                ctx.fillStyle = areaIdx === 3 ? '#8f1d2c' : '#78182a';
+                ctx.fillRect(x + 3, y, ts - 6, ts);
+                ctx.fillStyle = '#e6b830';
+                ctx.fillRect(x + 4, y, 3, ts);
+                ctx.fillRect(x + ts - 7, y, 3, ts);
+                if (tile === 6) {
+                    ctx.fillStyle = 'rgba(255, 255, 180, 0.35)';
+                    ctx.fillRect(x + 6, y + 2, ts - 12, 12);
+                }
+            } else {
+                ctx.fillStyle = pal.floorBg;
+                ctx.fillRect(x, y, ts, ts);
+                ctx.fillStyle = pal.floorTile;
+                ctx.fillRect(x + 2, y + 2, ts - 4, ts - 4);
+
+                if (tile === 4) {
+                    ctx.fillStyle = '#47335c';
+                    ctx.fillRect(x + 6, y + 2, ts - 12, ts - 4);
+                    ctx.fillStyle = '#ffd700';
+                    ctx.fillRect(x + 6, y + 6, ts - 12, 3);
+                    ctx.fillRect(x + 6, y + ts - 9, ts - 12, 3);
+                } else if (tile === 9) {
+                    const glow = 0.7 + 0.3 * Math.sin(t * 0.1 + c);
+                    ctx.fillStyle = `rgba(0, 220, 255, ${glow})`;
+                    ctx.beginPath();
+                    ctx.moveTo(x + 20, y + 3); ctx.lineTo(x + 33, y + 18); ctx.lineTo(x + 28, y + 36);
+                    ctx.lineTo(x + 12, y + 36); ctx.lineTo(x + 7, y + 18);
+                    ctx.closePath(); ctx.fill();
+                } else if (tile === 13) {
+                    ctx.fillStyle = '#521b14';
+                    ctx.fillRect(x + 6, y + 4, ts - 12, ts - 6);
+                    ctx.fillStyle = '#ff6600';
+                    ctx.fillRect(x + 14, y + 10, 12, 18);
+                } else if (tile === 3) {
+                    const sway = Math.sin(t * 0.06 + c) * 1.5;
+                    ctx.fillStyle = '#1b5429';
+                    ctx.fillRect(x + 4, y + 6, ts - 8, ts - 10);
+                    const flowers = [[11, 12], [24, 15], [15, 25], [26, 26]];
+                    for (const [fx, fy] of flowers) {
+                        ctx.fillStyle = '#ffea00';
+                        ctx.fillRect(x + fx + sway, y + fy, 5, 5);
+                    }
+                }
+            }
+        }
+    }
+
+    // 松明
+    const areaTorches = AREAS[areaIdx].torches || [];
+    for (const torch of areaTorches) {
+        const flicker = Math.sin(t * 0.25 + torch.x) * 3;
+        const grad = ctx.createRadialGradient(torch.x, torch.y + 8, 4, torch.x, torch.y + 12, 48 + flicker);
+        grad.addColorStop(0, areaIdx === 1 ? 'rgba(60, 220, 255, 0.35)' : 'rgba(255, 160, 40, 0.35)');
+        grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(torch.x, torch.y + 12, 52, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#777';
+        ctx.fillRect(torch.x - 3, torch.y + 6, 6, 10);
+        ctx.fillStyle = areaIdx === 1 ? '#00bfff' : '#ff5500';
+        ctx.fillRect(torch.x - 4, torch.y - 2 - flicker * 0.4, 8, 8);
+        ctx.fillStyle = areaIdx === 1 ? '#ffffff' : '#ffdd00';
+        ctx.fillRect(torch.x - 2, torch.y - flicker * 0.3, 4, 6);
+    }
+
+    // エンティティ描画
+    for (const ent of currentEntities) {
+        if (ent.type === 'save') {
+            const pulse = Math.sin(t * 0.12) * 3;
+            const cx = ent.x + ent.w / 2;
+            const cy = ent.y + ent.h / 2;
+            ctx.save();
+            ctx.translate(cx, cy);
+            ctx.fillStyle = '#ffff00';
+            ctx.beginPath();
+            ctx.moveTo(0, -14 - pulse); ctx.lineTo(4, -4); ctx.lineTo(14 + pulse, 0); ctx.lineTo(4, 4);
+            ctx.lineTo(0, 14 + pulse); ctx.lineTo(-4, 4); ctx.lineTo(-14 - pulse, 0); ctx.lineTo(-4, -4);
+            ctx.closePath(); ctx.fill();
+            ctx.fillStyle = '#ffffff'; ctx.fillRect(-3, -3, 6, 6);
+            ctx.restore();
+        } else if (ent.type === 'rune') {
+            const lit = gameState.story.ruinsSwitches[ent.runeIdx];
+            ctx.fillStyle = '#5a556b';
+            ctx.fillRect(ent.x + 2, ent.y + 2, 24, 28);
+            ctx.fillStyle = lit ? '#ffff00' : '#2a2636';
+            ctx.fillRect(ent.x + 9, ent.y + 9, 10, 12);
+        } else if (ent.type === 'crystal_sw') {
+            const lit = gameState.story.crystalSwitches[ent.swIdx];
+            ctx.fillStyle = '#2c4c70';
+            ctx.fillRect(ent.x + 2, ent.y + 4, 24, 24);
+            ctx.fillStyle = lit ? '#00ffff' : '#ff3366';
+            ctx.fillRect(ent.x + 8, ent.y + 10, 12, 12);
+        } else if (ent.type === 'magma_lever') {
+            const lit = gameState.story.magmaBridgeOpen;
+            ctx.fillStyle = '#4a4a52';
+            ctx.fillRect(ent.x + 4, ent.y + 12, 20, 14);
+            ctx.fillStyle = lit ? '#00ff66' : '#ff4400';
+            ctx.fillRect(lit ? ent.x + 16 : ent.x + 6, ent.y + 2, 6, 12);
+        } else if (ent.type === 'shop') {
+            ctx.fillStyle = '#6e3f19';
+            ctx.fillRect(ent.x - 6, ent.y + 16, 48, 22);
+            ctx.fillStyle = ent.shopKey === 'magma_smith' ? '#ff6600' : '#d93838';
+            ctx.fillRect(ent.x - 8, ent.y - 4, 52, 10);
+            ctx.fillStyle = '#ffe0b3';
+            ctx.fillRect(ent.x + 10, ent.y + 6, 16, 12);
+        } else if (ent.type === 'npc') {
+            if (ent.id === 'echo_flower') {
+                ctx.fillStyle = '#2eb85c';
+                ctx.fillRect(ent.x + 11, ent.y + 14, 6, 12);
+                ctx.fillStyle = '#33e6ff';
+                ctx.fillRect(ent.x + 6, ent.y + 4, 16, 12);
+            } else {
+                const hop = Math.max(0, Math.sin(t * 0.08)) * 3;
+                const grid = [
+                    '..WWW......WWW..','.WWBWW....WWBWW.','.WWBWWWWWWWWBWW.','.WWWWWWWWWWWWWW.',
+                    'WWWWWWWWWWWWWWWW','WWBBBBWWWWBBBBWW','WWWWWWWWWWWWWWWW','WBBBBBBBBBBBBBBW',
+                    '.WWWWWWWWWWWWWW.','..WWWWGGGGWWWW..','WWWW.WWWWWW.WWWW'
+                ];
+                const palNpc = ent.id === 'bard'
+                    ? { W: '#00d2ff', B: '#140c24', G: '#ff66b2' }
+                    : { W: '#ffffff', B: '#140c24', G: '#b8d8be' };
+                drawPixelGrid(ctx, grid, palNpc, ent.x, ent.y + 6 - hop, 2);
+            }
+        } else if (ent.type === 'boss') {
+            const breath = Math.round(Math.sin(t * 0.07));
+            if (ent.bossKey === 'gargo') {
+                ctx.fillStyle = '#7e8499';
+                ctx.fillRect(ent.x + 4, ent.y + 4 + breath, 36, 38);
+                ctx.fillStyle = '#ff4444';
+                ctx.fillRect(ent.x + 11, ent.y + 14 + breath, 6, 5);
+                ctx.fillRect(ent.x + 27, ent.y + 14 + breath, 6, 5);
+            } else if (ent.bossKey === 'lumina') {
+                ctx.fillStyle = '#66f2ff';
+                ctx.fillRect(ent.x + 8, ent.y + 4 + breath, 24, 20);
+                ctx.fillStyle = '#ff66b2';
+                ctx.fillRect(ent.x + 6, ent.y + 24 + breath, 28, 20);
+            } else if (ent.bossKey === 'ignis') {
+                ctx.fillStyle = '#cc2200';
+                ctx.fillRect(ent.x + 6, ent.y + 4 + breath, 32, 40);
+                ctx.fillStyle = '#ffff00';
+                ctx.fillRect(ent.x + 12, ent.y + 14 + breath, 6, 5);
+                ctx.fillRect(ent.x + 26, ent.y + 14 + breath, 6, 5);
+            } else if (ent.bossKey === 'soln') {
+                const bossFieldGrid = [
+                    '....GG..........GG....','....GGG..SSSS..GGG....','.....GGGGGGGGGGGG.....',
+                    '.....SSSSSSSSSSSS.....','....SSSSSSSSSSSSSS....','....SSDDDDDDDDDDSS....',
+                    '....SSDCCCCCCCCDSS....','....SSDDDDDDDDDDSS....','.....SSSSSSSSSSSS.....',
+                    '..BBBBSSSSSSSSSSBBBB..','.BBBBBBSSSSSSSSBBBBBB.','BBBB.BBBBGGGGGBBBB.BBBB',
+                    'BBBB.BBBBGYYGGBBBB.BBBB','BBBB.BBBBGGGGGBBBB.BBBB','BBBB.BBBBBBBBBBBBB.BBBB',
+                    '.BBB..SSSSSSSSSSS..BBB.','......SSSS...SSSS......','.....GGGGG...GGGGG.....'
+                ];
+                drawPixelGrid(ctx, bossFieldGrid, { G: '#ffd700', Y: '#ff6600', S: '#dce6f5', B: '#26368c', D: '#111626', C: '#00d2ff' }, ent.x, ent.y + 6 + breath, 2);
+            }
+        }
+    }
+
+    const p = field.player;
+    ctx.fillStyle = 'rgba(0,0,0,0.5)';
+    ctx.fillRect(p.x + 5, p.y + p.h - 4, p.w - 10, 5);
+    drawPixelGrid(ctx, playerSprites[p.dir][p.walkStep], playerSprites.palette, p.x, p.y, 2);
+}
+
+/**
+ * ============================================================================
+ * 5. バトルシステム（全8種の敵・4種のソウルモード・多関節アニメーション）
+ * ============================================================================
+ */
+const ENEMY_CONFIGS = {
+    // --- 通常モンスター 3種 ---
+    mosslin: {
+        name: '苔むした小鬼 モスリン',
+        isBoss: false,
+        maxHp: 48,
+        atk: 6,
+        def: 3,
+        bgm: 'battle_normal',
+        voicePitch: 580,
+        goldReward: 14,
+        expReward: 15,
+        soulModes: ['RED'],
+        checkDesc: '* 苔むした小鬼 モスリン - ATK 6 DEF 3\n* 遺跡の隅で 日向ぼっこをするのが 大好き。',
+        acts: [
+            { id: 'CHECK', label: 'しらべる', mercy: 0 },
+            { id: 'SUNBATHE', label: 'いっしょに日向ぼっこ', mercy: 60, text: '* あなたは モスリンの隣で のんびり 日向ぼっこをした！\n* モスリンは 気持ちよさそうに 葉っぱを 揺らしている！' },
+            { id: 'WATER', label: 'お水をあげる', mercy: 60, text: '* あなたは モスリンの頭の苔に 綺麗な水を かけた！\n* モスリンの 苔が ツヤツヤに 輝いた！' }
+        ],
+        speechesNormal: ['モソモソ……お日さま ぽかぽか……', '踏まないで ほしいモソ〜！'],
+        speechesMercy: ['モソ♪ あなた いいひとモソ！']
+    },
+    crysbat: {
+        name: '水晶コウモリ クリスバット',
+        isBoss: false,
+        maxHp: 62,
+        atk: 8,
+        def: 5,
+        bgm: 'battle_normal',
+        voicePitch: 740,
+        goldReward: 18,
+        expReward: 22,
+        soulModes: ['RED'],
+        checkDesc: '* 水晶コウモリ クリスバット - ATK 8 DEF 5\n* 翼が 透明な水晶で できており、音に 敏感。',
+        acts: [
+            { id: 'CHECK', label: 'しらべる', mercy: 0 },
+            { id: 'HUM', label: 'ハミングする', mercy: 60, text: '* あなたは 優しい子守唄を ハミングした！\n* クリスバットの 翼が 美しく 共鳴した！' },
+            { id: 'SHINE', label: '翼をほめる', mercy: 55, text: '* あなたは 「宝石みたいに綺麗だね」と 褒めた！\n* クリスバットは 照れて 宙返りした！' }
+        ],
+        speechesNormal: ['キィキィ！ 超音波いくよ〜！', 'キラキラ〜♪'],
+        speechesMercy: ['キィ♪ もっと 聴かせて〜！']
+    },
+    magmalin: {
+        name: '溶岩スライム マグマリン',
+        isBoss: false,
+        maxHp: 78,
+        atk: 10,
+        def: 6,
+        bgm: 'battle_normal',
+        voicePitch: 360,
+        goldReward: 24,
+        expReward: 30,
+        soulModes: ['RED'],
+        checkDesc: '* 溶岩スライム マグマリン - ATK 10 DEF 6\n* 熱いハートを持つ スライム。実は 寂しがり屋。',
+        acts: [
+            { id: 'CHECK', label: 'しらべる', mercy: 0 },
+            { id: 'WARM', label: '手をかざす', mercy: 60, text: '* あなたは マグマリンの近くで 手を温めた！\n* 「役に立てて嬉しいプル！」と 喜んでいる！' },
+            { id: 'COOL', label: 'うちわであおぐ', mercy: 55, text: '* あなたは 優しく 風を送った！\n* マグマリンは 心地よさそうに ぷるぷるしている！' }
+        ],
+        speechesNormal: ['プルプル！ アツアツだぞ〜！', '近づくと 火傷するプル！'],
+        speechesMercy: ['プル〜ン♪ ぽかぽか 幸せプル！']
+    },
+
+    // --- チャプターボス 4体 ＋ 真の黒幕 ---
+    gargo: {
+        name: '迷える石像兵 ガーゴ',
+        isBoss: true,
+        maxHp: 115,
+        atk: 9,
+        def: 8,
+        bgm: 'battle_boss',
+        voicePitch: 200,
+        goldReward: 30,
+        expReward: 35,
+        soulModes: ['RED'],
+        checkDesc: '* 迷える石像兵 ガーゴ - ATK 9 DEF 8\n* 黄金の遺跡を 守り続ける 古代の石像兵。\n* 苔を 磨いてあげると 喜ぶらしい。',
+        acts: [
+            { id: 'CHECK', label: 'しらべる', mercy: 0 },
+            { id: 'TALK', label: 'はなしかける', mercy: 35, text: '* あなたは ガーゴに 優しい声で 話しかけた。\n* ガーゴの 固い表情が 少しだけ 和らいだ！' },
+            { id: 'POLISH', label: '苔をみがく', mercy: 45, text: '* あなたは ガーゴの肩についた 苔を 丁寧に磨いた！\n* ガーゴは 気持ちよさそうに 震えている！' },
+            { id: 'SALUTE', label: 'けいれいする', mercy: 35, text: '* あなたは 騎士の礼儀で 敬礼した！\n* ガーゴも 誇らしげに 敬礼を 返してきた！' }
+        ],
+        speechesNormal: ['ゴゴゴ……任務ハ 遂行スル……', '侵入者ハ 排除……スルノダ……', 'ワレノ 盾ハ 砕ケヌ……！'],
+        speechesMercy: ['ゴゴ……オマエ、悪イ人間デハ ナイノカ？', 'ピカピカニ シテクレテ……アリガトウ……']
+    },
+    lumina: {
+        name: '深淵の歌姫 ルミナ',
+        isBoss: true,
+        maxHp: 145,
+        atk: 11,
+        def: 9,
+        bgm: 'battle_boss',
+        voicePitch: 640,
+        goldReward: 40,
+        expReward: 50,
+        soulModes: ['GREEN'],
+        checkDesc: '* 深淵の歌姫 ルミナ - ATK 11 DEF 9\n* クリスタル洞窟で ひとり歌い続ける 精霊。\n* 【緑の魂】の盾で 音符を受け止めよう！',
+        acts: [
+            { id: 'CHECK', label: 'しらべる', mercy: 0 },
+            { id: 'SING', label: 'いっしょにうたう', mercy: 45, text: '* あなたは ルミナのメロディに 合わせて 歌った！\n* 洞窟中に 美しいハーモニーが 響き渡る！' },
+            { id: 'CLAP', label: 'はくしゅする', mercy: 35, text: '* あなたは ルミナの歌声に 盛大な拍手を 送った！\n* ルミナは 頬を染めて 嬉しそうに 微笑んだ！' },
+            { id: 'DANCE', label: 'リズムにのる', mercy: 35, text: '* あなたは 音楽に合わせて 軽やかに ステップを踏んだ！\n* ルミナも 楽しそうに くるりと ターンした！' }
+        ],
+        speechesNormal: ['方向キーで 盾を回して 受け止めて♪', 'さあ、アンコールは まだまだ 続くわよ！', 'きれいな 音色を 奏でましょう♪'],
+        speechesMercy: ['ふふっ、あなたとの デュエット 最高だわ♪', 'もう 戦わなくても 心が 通じ合ったみたい！']
+    },
+    ignis: {
+        name: '紅蓮の近衛隊長 イグニス',
+        isBoss: true,
+        maxHp: 170,
+        atk: 13,
+        def: 11,
+        bgm: 'battle_boss',
+        voicePitch: 280,
+        goldReward: 50,
+        expReward: 65,
+        soulModes: ['BLUE'],
+        checkDesc: '* 紅蓮の近衛隊長 イグニス - ATK 13 DEF 11\n* 熱い魂を持つ 太陽騎士団の隊長。\n* 【青の魂】のジャンプで 炎の波を 飛び越えろ！',
+        acts: [
+            { id: 'CHECK', label: 'しらべる', mercy: 0 },
+            { id: 'PRAISE', label: '武勇をたたえる', mercy: 40, text: '* あなたは イグニスの 誇り高き戦いぶりを 称賛した！\n* イグニスは 「フッ、見る目があるな！」と 笑った！' },
+            { id: 'SPAR', label: '正々堂々と構える', mercy: 40, text: '* あなたは 逃げずに 正面から 構えをとった！\n* イグニスの 炎が 嬉しそうに 燃え上がった！' },
+            { id: 'STORY', label: '地上の話を聞く', mercy: 35, text: '* あなたは 地上の青い空や 海の話を 語って聞かせた！\n* イグニスは 憧れるように 炎を揺らした！' }
+        ],
+        speechesNormal: ['青の重力ジャンプで 炎を 飛び越えろ！', 'オレンジの炎は 走り抜ければ 怖くない！', '燃え上がれ、オレの 騎士道魂！'],
+        speechesMercy: ['ハッハッハ！ お前となら 最高の親友になれそうだ！', '王も きっと お前を 認めるはずだぜ！']
+    },
+    soln: {
+        name: '太陽の騎士王 ソルン',
+        isBoss: true,
+        maxHp: 210,
+        atk: 15,
+        def: 13,
+        bgm: 'battle_soln',
+        voicePitch: 240,
+        goldReward: 65,
+        expReward: 90,
+        soulModes: ['RED', 'BLUE'],
+        checkDesc: '* 太陽の騎士王 ソルン - ATK 15 DEF 13\n* 太陽の民の 最後の王にして 守護騎士。\n* すべての魂の力を 駆使して 立ち向かえ！',
+        acts: [
+            { id: 'CHECK', label: 'しらべる', mercy: 0 },
+            { id: 'TALK', label: '想いを伝える', mercy: 35, text: '* あなたは もう誰も傷つけたくない想いを 伝えた！\n* ソルンの 黄金の鎧が 静かに 震えている。' },
+            { id: 'PRAY', label: '太陽に祈る', mercy: 40, text: '* あなたは 失われた太陽の民の 安寧を 祈った。\n* ソルンの 瞳から 温かい光が こぼれ落ちた。' },
+            { id: 'TRUST', label: '剣を収める', mercy: 40, text: '* あなたは 武器を置き、無防備に 両手を広げた！\n* ソルンは 「……なぜだ、人間よ」と 槍を下ろした！' }
+        ],
+        speechesNormal: ['青の重力に 抗い、太陽の槍を 飛び越えよ！', '水色は静寂、オレンジは疾走だ……！', '王国の誇りに 懸けて 退くわけにはいかぬ！'],
+        speechesMercy: ['……お前の 魂は、かつての太陽よりも 温かい。', 'もう 十分だ……門を 開けよう、人間よ。']
+    },
+    eclipse: {
+        name: '虚無の化身 エクリプス',
+        isBoss: true,
+        maxHp: 260,
+        atk: 16,
+        def: 14,
+        bgm: 'battle_eclipse',
+        voicePitch: 170,
+        goldReward: 100,
+        expReward: 0,
+        soulModes: ['PURPLE', 'GREEN', 'BLUE', 'RED'],
+        checkDesc: '* 虚無の化身 エクリプス - ATK 16 DEF 14\n* かつて太陽を覆った 皆既日食の呪いそのもの。\n* 仲間たちの声援を 胸に、希望を 呼び覚ませ！',
+        acts: [
+            { id: 'CHECK', label: 'しらべる', mercy: 0 },
+            { id: 'CALL_FRIENDS', label: '仲間を呼ぶ', mercy: 40, text: '* あなたは ガーゴ・ルミナ・イグニス・ソルンの名を 呼んだ！\n* 4人の 光のオーラが あなたの魂に 力を与える！（HP+8）', healBonus: 8 },
+            { id: 'HOPE', label: '希望を灯す', mercy: 40, text: '* あなたは 闇の中で 強く『ケツイ』を 燃やした！\n* 虚無の輪郭が 光によって 剥がれ落ちていく！' },
+            { id: 'FORGIVE', label: '悲しみを抱きしめる', mercy: 40, text: '* あなたは かつて置き去りにされた 影の孤独に 寄り添った！\n* エクリプスの 瞳から 闇の涙が 溶けていく……！' }
+        ],
+        speechesNormal: ['紫の糸に 囚われ、虚無の闇へ 沈め……！', '光など 幻……すべては 影に 還るのだ！', 'なぜ 立ち上がる！？ 仲間など いないはずだ！'],
+        speechesMercy: ['……温かい……これが、太陽の 光なのか……。', '私の 永い夜が……いま、明けていく……。']
+    }
+};
+
+const battle = {
+    state: 'MENU',
+    enemyKey: 'soln',
+    config: null,
+    mainCmdIndex: 0,
+    subMenuIndex: 0,
+    currentSubItems: [],
+    enemy: {
+        hp: 150,
+        maxHp: 150,
+        mercyPoints: 0,
+        spareReady: false,
+        hurtAnim: 0,
+        animTime: 0,
+        turnCount: 0
+    },
+    fightBar: { x: 0, speed: 7.5, active: false, hitDone: false },
+    slashAnim: { active: false, timer: 0 },
+    soul: {
+        mode: 'RED', // 'RED' | 'GREEN' | 'BLUE' | 'PURPLE'
+        x: 122,
+        y: 96,
+        vy: 0,
+        grounded: false,
+        shieldDir: 0, // 0:上, 1:右, 2:下, 3:左
+        webLine: 1,   // 0, 1, 2 (紫の魂の3本の糸)
+        speed: 3.3,
+        invuln: 0
+    },
+    bullets: [],
+    turnTimer: 0,
+    turnDuration: 340,
+    canvas: document.getElementById('battle-canvas'),
+    ctx: null,
+    enemyCanvas: document.getElementById('enemy-canvas'),
+    enemyCtx: null,
+    loopId: null
+};
+const solnBattleSprite = {
+    palette: {
+        G: '#ffd700', S: '#e6eef8', M: '#9fb1cc', D: '#14192b',
+        C: '#00d2ff', R: '#ff3333', Y: '#ffff00'
+    },
+    upperBody: [
+        '......GG................GG......','......GGG....SSSSSS....GGG......',
+        '.......GGGGGGGGGGGGGGGGGG.......','.......SSSSSSSSSSSSSSSSSS.......',
+        '......SSSSSSSSSSSSSSSSSSSS......','......SSDDDDDDDDDDDDDDDDSS......',
+        '......SSDD1111DDDD1111DDSS......','......SSDDDDDDDDDDDDDDDDSS......',
+        '.......SSSSSSSSSSSSSSSSSS.......','........SSSSSMMMMMMSSSSS........',
+        '....GGGGSSSSSSSSSSSSSSSSGGGG....','..GGGGGGSSSSSSGGGGSSSSSSGGGGGG..',
+        '.GGGG.MMSSSSSGGYYGGSSSSSMM.GGGG.','.GGGG.MMSSSSSGGYYGGSSSSSMM.GGGG.',
+        '..GG..MMSSSSSSGGGGSSSSSSMM..GG..','......MMSSSSSSSSSSSSSSSSMM......',
+        '......MMSSMMMMMMMMMMMMSSMM......','.......MMMMMMMMMMMMMMMMMM.......'
+    ],
+    lowerBody: [
+        '........GGGGGGGGGGGGGGGG........','........MMSSSSSSSSSSSSMM........',
+        '.........MMMMM....MMMMM.........','.........SSSSS....SSSSS.........',
+        '.........MMMMM....MMMMM.........','........GGGGGG....GGGGGG........'
+    ]
+};
+
+function triggerBattleEncounter(enemyKey) {
+    sound.stopBgm();
+    sound.seEncounter();
+
+    const wrapper = document.getElementById('game-wrapper');
+    let flashes = 0;
+    const flashInterval = setInterval(() => {
+        wrapper.style.filter = flashes % 2 === 0 ? 'invert(1)' : 'none';
+        flashes++;
+        if (flashes >= 6) {
+            clearInterval(flashInterval);
+            wrapper.style.filter = 'none';
+            startBattle(enemyKey);
+        }
+    }, 70);
+}
+
+function startBattle(enemyKey) {
+    battle.enemyKey = enemyKey;
+    battle.config = ENEMY_CONFIGS[enemyKey];
+
+    switchScreen('battle');
+    sound.playBgm(battle.config.bgm);
+
+    battle.ctx = battle.canvas.getContext('2d');
+    battle.enemyCtx = battle.enemyCanvas.getContext('2d');
+
+    battle.enemy.hp = battle.config.maxHp;
+    battle.enemy.maxHp = battle.config.maxHp;
+    battle.enemy.mercyPoints = 0;
+    battle.enemy.spareReady = false;
+    battle.enemy.hurtAnim = 0;
+    battle.enemy.turnCount = 0;
+    battle.slashAnim.active = false;
+
+    setSoulMode(battle.config.soulModes[0], false);
+    updateEnemyHpUI(false);
+    enterPlayerMenu(`* ${battle.config.name}が あらわれた！`);
+
+    if (battle.loopId) cancelAnimationFrame(battle.loopId);
+    battleLoop();
+}
+
+function setSoulMode(mode, playSound = true) {
+    battle.soul.mode = mode;
+    if (playSound) sound.seSoulChange();
+
+    const badge = document.getElementById('soul-mode-badge');
+    badge.classList.add('active');
+    const info = {
+        RED: ['♥ 赤の魂（自由移動）', '#ff3333'],
+        GREEN: ['♥ 緑の魂（盾ガード）', '#00e640'],
+        BLUE: ['♥ 青の魂（重力ジャンプ）', '#00d2ff'],
+        PURPLE: ['♥ 紫の魂（蜘蛛の糸移動）', '#d433ff']
+    }[mode];
+    badge.textContent = info[0];
+    badge.style.color = info[1];
+    badge.style.borderColor = info[1];
+}
+
+function updateEnemyHpUI(show = true) {
+    const container = document.getElementById('enemy-hp-container');
+    if (show) container.classList.add('visible');
+    else container.classList.remove('visible');
+    const pct = Math.max(0, (battle.enemy.hp / battle.enemy.maxHp) * 100);
+    document.getElementById('enemy-hp-bar-fill').style.width = `${pct}%`;
+}
+
+function enterPlayerMenu(flavorText = null) {
+    battle.state = 'MENU';
+    const box = document.getElementById('battle-box');
+    box.classList.remove('bullet-mode');
+
+    document.getElementById('battle-submenu').classList.remove('active');
+    document.getElementById('battle-canvas').classList.remove('active');
+    document.getElementById('enemy-bubble').classList.remove('active');
+
+    const msgEl = document.getElementById('battle-message');
+    msgEl.style.display = 'block';
+
+    if (!flavorText) {
+        if (battle.enemy.spareReady) {
+            flavorText = `* ${battle.config.name}は 戦意を失い、穏やかな目で\n  こちらを見つめている。（みのがせる！）`;
+        } else if (battle.enemy.mercyPoints >= 50) {
+            flavorText = `* ${battle.config.name}の 心が 揺れ動いている……。`;
+        } else {
+            flavorText = `* ${battle.config.name}は 次の行動を 伺っている。`;
+        }
+    }
+    typeText(msgEl, flavorText, 420);
+    updateMainCmdSelection();
+}
+
+function updateMainCmdSelection() {
+    document.querySelectorAll('.action-btn').forEach((btn, idx) => {
+        if (idx === battle.mainCmdIndex && (battle.state === 'MENU' || battle.state === 'SUBMENU')) {
+            btn.classList.add('selected');
+        } else {
+            btn.classList.remove('selected');
+        }
+    });
+}
+
+function openSubMenu(type) {
+    battle.state = 'SUBMENU';
+    battle.subMenuIndex = 0;
+
+    document.getElementById('battle-message').style.display = 'none';
+    const subEl = document.getElementById('battle-submenu');
+    subEl.innerHTML = '';
+    subEl.classList.add('active');
+
+    let items = [];
+    if (type === 'TARGET') {
+        items = [{
+            label: battle.config.name,
+            spareReady: battle.enemy.spareReady,
+            action: () => startFightMinigame()
+        }];
+    } else if (type === 'ACT') {
+        items = battle.config.acts.map(act => ({
+            label: act.label,
+            action: () => performAct(act)
+        }));
+    } else if (type === 'ITEM') {
+        if (gameState.player.items.length === 0) {
+            sound.seCancel();
+            enterPlayerMenu('* アイテムを ひとつも 持っていない！');
+            return;
+        }
+        items = gameState.player.items.map((it, idx) => ({
+            label: it.name,
+            action: () => useItem(idx)
+        }));
+    } else if (type === 'MERCY') {
+        items = [
+            {
+                label: 'みのがす (SPARE)',
+                spareReady: battle.enemy.spareReady,
+                action: () => attemptSpare()
+            },
+            {
+                label: 'にげる (FLEE)',
+                action: () => attemptFlee()
+            }
+        ];
+    }
+
+    battle.currentSubItems = items;
+    items.forEach((it, idx) => {
+        const div = document.createElement('div');
+        div.className = 'submenu-item' + (it.spareReady ? ' spare-ready' : '');
+        div.innerHTML = `<span class="heart-cursor">♥</span><span>* ${it.label}</span>`;
+        div.addEventListener('click', () => {
+            if (battle.state !== 'SUBMENU') return;
+            battle.subMenuIndex = idx;
+            updateSubMenuSelection();
+            sound.seSelect();
+            it.action();
+        });
+        subEl.appendChild(div);
+    });
+
+    updateSubMenuSelection();
+}
+
+function updateSubMenuSelection() {
+    document.querySelectorAll('.submenu-item').forEach((node, idx) => {
+        if (idx === battle.subMenuIndex) node.classList.add('selected');
+        else node.classList.remove('selected');
+    });
+}
+
+// FIGHTミニゲーム
+function startFightMinigame() {
+    battle.state = 'FIGHT_MINIGAME';
+    document.getElementById('battle-submenu').classList.remove('active');
+
+    const box = document.getElementById('battle-box');
+    battle.canvas.width = box.clientWidth;
+    battle.canvas.height = box.clientHeight;
+    battle.canvas.classList.add('active');
+
+    battle.fightBar.x = 14;
+    battle.fightBar.speed = 7.4;
+    battle.fightBar.active = true;
+    battle.fightBar.hitDone = false;
+}
+
+function executeFightStrike() {
+    if (!battle.fightBar.active || battle.fightBar.hitDone) return;
+    battle.fightBar.hitDone = true;
+    battle.fightBar.active = false;
+
+    sound.seAttackSwing();
+    battle.slashAnim.active = true;
+    battle.slashAnim.timer = 18;
+
+    const w = battle.canvas.width;
+    const center = w / 2;
+    const dist = Math.abs(battle.fightBar.x - center);
+    const accuracy = Math.max(0.18, 1 - dist / (w / 2));
+
+    const p = gameState.player;
+    const baseAtk = 32 + (p.lv - 1) * 9 + p.weapon.atk * 3;
+    let dmg = Math.round(baseAtk * accuracy + Math.random() * 5);
+    const isCrit = dist < 16;
+    if (isCrit) {
+        dmg = Math.round(dmg * 1.5);
+        sound.seCrit();
+    }
+
+    setTimeout(() => {
+        sound.seHit();
+        triggerShake();
+        battle.enemy.hurtAnim = 24;
+        battle.enemy.hp = Math.max(0, battle.enemy.hp - dmg);
+        updateEnemyHpUI(true);
+
+        const pop = document.getElementById('enemy-damage-popup');
+        pop.textContent = isCrit ? `${dmg}!!` : `${dmg}`;
+        pop.classList.remove('animate-damage');
+        void pop.offsetWidth;
+        pop.classList.add('animate-damage');
+
+        setTimeout(() => {
+            updateEnemyHpUI(false);
+            if (battle.enemy.hp <= 0) winBattleByFight();
+            else startEnemyTurn();
+        }, 900);
+    }, 200);
+}
+
+// ACT実行
+function performAct(act) {
+    battle.state = 'DIALOGUE';
+    document.getElementById('battle-submenu').classList.remove('active');
+    const msgEl = document.getElementById('battle-message');
+    msgEl.style.display = 'block';
+
+    if (act.id === 'CHECK') {
+        typeText(msgEl, battle.config.checkDesc, 420, () => {
+            setTimeout(() => startEnemyTurn(), 1100);
+        });
+        return;
+    }
+
+    if (act.healBonus) {
+        gameState.player.hp = Math.min(gameState.player.maxHp, gameState.player.hp + act.healBonus);
+        sound.seHeal();
+        updatePlayerHudUI();
+    }
+
+    battle.enemy.mercyPoints += act.mercy;
+    if (battle.enemy.mercyPoints >= 100) {
+        battle.enemy.spareReady = true;
+    }
+
+    typeText(msgEl, act.text, 420, () => {
+        setTimeout(() => startEnemyTurn(), 1100);
+    });
+}
+
+// ITEM使用
+function useItem(index) {
+    battle.state = 'DIALOGUE';
+    document.getElementById('battle-submenu').classList.remove('active');
+    const msgEl = document.getElementById('battle-message');
+    msgEl.style.display = 'block';
+
+    const item = gameState.player.items.splice(index, 1)[0];
+    const p = gameState.player;
+    const oldHp = p.hp;
+    p.hp = Math.min(p.maxHp, p.hp + item.heal);
+    const recovered = p.hp - oldHp;
+
+    sound.seHeal();
+    updatePlayerHudUI();
+
+    const hpText = p.hp >= p.maxHp ? 'HPが まんたんに なった！' : `HPが ${recovered} 回復した！`;
+    typeText(msgEl, `* ${item.name}を 食べた！\n* ${item.desc}\n* ${hpText}`, 420, () => {
+        setTimeout(() => startEnemyTurn(), 1050);
+    });
+}
+
+// MERCY
+function attemptSpare() {
+    battle.state = 'DIALOGUE';
+    document.getElementById('battle-submenu').classList.remove('active');
+    const msgEl = document.getElementById('battle-message');
+    msgEl.style.display = 'block';
+
+    if (battle.enemy.spareReady) {
+        sound.seSpare();
+        const g = battle.config.goldReward;
+        gameState.player.gold += g;
+        gameState.story.sparedCount++;
+        updatePlayerHudUI();
+        typeText(msgEl, `* あなたは ${battle.config.name}を みのがした！\n* 勝利！ 0 EXP と ${g} G を 手に入れた！`, 420, () => {
+            setTimeout(() => finishBattleSuccess('SPARED'), 1250);
+        });
+    } else {
+        typeText(msgEl, `* あなたは ${battle.config.name}を みのがそうとした。\n* しかし まだ 名前が 黄色くなっていない！`, 420, () => {
+            setTimeout(() => startEnemyTurn(), 1050);
+        });
+    }
+}
+
+function attemptFlee() {
+    battle.state = 'DIALOGUE';
+    document.getElementById('battle-submenu').classList.remove('active');
+    const msgEl = document.getElementById('battle-message');
+    msgEl.style.display = 'block';
+
+    if (!battle.config.isBoss) {
+        sound.seSpare();
+        typeText(msgEl, '* あなたは 素早く 逃げ出した！', 420, () => {
+            setTimeout(() => {
+                document.getElementById('soul-mode-badge').classList.remove('active');
+                switchScreen('field');
+                initField();
+            }, 850);
+        });
+    } else {
+        typeText(msgEl, '* ボス戦からは 逃げられない！\n  結界の力が 退路を 塞いでいる！', 420, () => {
+            setTimeout(() => startEnemyTurn(), 950);
+        });
+    }
+}
+
+// 敵のターン開始
+function startEnemyTurn() {
+    battle.state = 'ENEMY_TURN';
+    document.getElementById('battle-message').style.display = 'none';
+    document.getElementById('battle-submenu').classList.remove('active');
+
+    const modes = battle.config.soulModes;
+    const nextMode = modes[battle.enemy.turnCount % modes.length];
+    if (battle.soul.mode !== nextMode) {
+        setSoulMode(nextMode, true);
+    }
+
+    const bubble = document.getElementById('enemy-bubble');
+    bubble.classList.add('active');
+    const list = battle.enemy.spareReady ? battle.config.speechesMercy : battle.config.speechesNormal;
+    const speech = list[battle.enemy.turnCount % list.length];
+    typeText(bubble, speech, battle.config.voicePitch);
+
+    const box = document.getElementById('battle-box');
+    box.classList.add('bullet-mode');
+
+    setTimeout(() => {
+        battle.canvas.width = 236;
+        battle.canvas.height = 184;
+        battle.canvas.classList.add('active');
+
+        const w = battle.canvas.width;
+        const h = battle.canvas.height;
+        battle.soul.x = w / 2;
+        battle.soul.y = battle.soul.mode === 'BLUE' ? h - 18 : h / 2;
+        battle.soul.vy = 0;
+        battle.soul.grounded = true;
+        battle.soul.shieldDir = 0;
+        battle.soul.webLine = 1;
+        battle.soul.invuln = 0;
+
+        battle.bullets = [];
+        battle.turnTimer = 0;
+        battle.turnDuration = 340;
+        battle.enemy.turnCount++;
+    }, 220);
+}
+
+// 弾幕パターン生成（全8種の敵＋4種のソウルモード対応）
+function spawnBulletPatterns() {
+    const t = battle.turnTimer;
+    const w = battle.canvas.width;
+    const h = battle.canvas.height;
+    const mode = battle.soul.mode;
+    const key = battle.enemyKey;
+
+    if (mode === 'GREEN') {
+        // 緑の魂：4方向音符弾幕（緑の回復音符も混ざる）
+        if (t % 26 === 0) {
+            const dir = Math.floor(Math.random() * 4);
+            const isHeal = (t % 104 === 0);
+            const spd = isHeal ? 2.1 : 2.5 + Math.random() * 0.5;
+            const cx = w / 2, cy = h / 2;
+            let bx = cx, by = cy, vx = 0, vy = 0;
+            if (dir === 0) { by = -10; vy = spd; }
+            if (dir === 1) { bx = w + 10; vx = -spd; }
+            if (dir === 2) { by = h + 10; vy = -spd; }
+            if (dir === 3) { bx = -10; vx = spd; }
+            battle.bullets.push({
+                x: bx, y: by, vx, vy, r: 6,
+                type: 'note', dir, color: isHeal ? 'green' : 'white'
+            });
+        }
+    } else if (mode === 'PURPLE') {
+        // 紫の魂：3本の水平の糸（y = 46, 92, 138）を走る虚無オーブ
+        const linesY = [46, 92, 138];
+        if (t % 24 === 0) {
+            const lineIdx = Math.floor(Math.random() * 3);
+            const fromLeft = Math.random() < 0.5;
+            const isHeal = (t % 120 === 0);
+            battle.bullets.push({
+                x: fromLeft ? -10 : w + 10,
+                y: linesY[lineIdx],
+                vx: fromLeft ? 2.9 : -2.9,
+                vy: 0,
+                r: 7,
+                type: 'circle',
+                color: isHeal ? 'green' : 'white'
+            });
+        }
+    } else if (mode === 'BLUE') {
+        // 青の魂：重力ジャンプ回避（イグニス・ソルン・エクリプス）
+        if (t % 42 === 0) {
+            const fromLeft = Math.random() < 0.5;
+            const waveH = 26 + Math.random() * 22;
+            battle.bullets.push({
+                x: fromLeft ? -12 : w + 12,
+                y: h - waveH,
+                w: 12,
+                h: waveH,
+                vx: fromLeft ? 2.8 : -2.8,
+                vy: 0,
+                type: 'rect',
+                color: 'white'
+            });
+        }
+        if (t === 145 || t === 265) {
+            const isOrange = (t === 265);
+            battle.bullets.push({
+                x: -14, y: 0, w: 14, h: h,
+                vx: 3.1, vy: 0, type: 'rect',
+                color: isOrange ? 'orange' : 'blue'
+            });
+        }
+    } else {
+        // 赤の魂：自由移動回避
+        if (key === 'mosslin') {
+            if (t % 22 === 0) {
+                battle.bullets.push({
+                    x: 16 + Math.random() * (w - 32), y: -8,
+                    vx: Math.sin(t * 0.1) * 1.1, vy: 2.2, r: 5, type: 'circle',
+                    color: t % 88 === 0 ? 'green' : 'white'
+                });
+            }
+        } else if (key === 'crysbat') {
+            if (t % 20 === 0) {
+                const fromLeft = Math.random() < 0.5;
+                battle.bullets.push({
+                    x: fromLeft ? -8 : w + 8, y: 18 + Math.random() * (h - 36),
+                    vx: fromLeft ? 2.6 : -2.6, vy: (Math.random() - 0.5) * 1.2, r: 5, type: 'circle',
+                    color: 'white'
+                });
+            }
+        } else if (key === 'magmalin') {
+            if (t % 24 === 0) {
+                battle.bullets.push({
+                    x: 20 + Math.random() * (w - 40), y: h + 8,
+                    vx: (Math.random() - 0.5) * 1.4, vy: -3.6, gy: 0.08, r: 6, type: 'gravity_ball',
+                    color: 'white'
+                });
+            }
+        } else if (key === 'gargo') {
+            if (t % 16 === 0) {
+                battle.bullets.push({
+                    x: 16 + Math.random() * (w - 32), y: -8,
+                    vx: (Math.random() - 0.5) * 0.8, vy: 2.6 + Math.random() * 0.9, r: 6, type: 'circle',
+                    color: 'white'
+                });
+            }
+        } else {
+            // ソルン / エクリプス 赤ターン
+            if (t % 19 === 0) {
+                const angle = t * 0.16;
+                const cx = w / 2, cy = h / 2;
+                battle.bullets.push({
+                    x: cx + Math.cos(angle) * 135, y: cy + Math.sin(angle) * 135,
+                    vx: -Math.cos(angle) * 2.3, vy: -Math.sin(angle) * 2.3, r: 5, type: 'circle',
+                    color: t % 95 === 0 ? 'green' : 'white'
+                });
+            }
+            if (t === 115 || t === 235) {
+                const isOrange = (t === 235);
+                battle.bullets.push({
+                    x: w + 14, y: 0, w: 14, h: h,
+                    vx: -3.2, vy: 0, type: 'rect',
+                    color: isOrange ? 'orange' : 'blue'
+                });
+            }
+        }
+    }
+}
+
+function battleLoop() {
+    if (gameState.screen !== 'battle') return;
+    battle.enemy.animTime++;
+
+    drawBattleEnemySprite();
+
+    if (battle.state === 'FIGHT_MINIGAME') {
+        updateAndDrawFightMinigame();
+    } else if (battle.state === 'ENEMY_TURN') {
+        updateAndDrawEnemyTurn();
+    }
+
+    battle.loopId = requestAnimationFrame(battleLoop);
+}
+
+/* --- 多関節＆表情変化付き バトル敵スプライト描画 --- */
+function drawBattleEnemySprite() {
+    const ctx = battle.enemyCtx;
+    const e = battle.enemy;
+    ctx.clearRect(0, 0, 260, 200);
+
+    const t = e.animTime * 0.065;
+    const breathY = Math.round(Math.sin(t) * 2.5);
+    const hurtShake = e.hurtAnim > 0 ? (Math.random() * 14 - 7) : 0;
+    if (e.hurtAnim > 0) e.hurtAnim--;
+
+    const key = battle.enemyKey;
+
+    if (key === 'mosslin') {
+        const bx = 95 + hurtShake, by = 68 + breathY;
+        ctx.fillStyle = '#3d8c40'; ctx.fillRect(bx + 10, by + 20, 50, 48);
+        ctx.fillStyle = '#66cc66'; ctx.fillRect(bx + 18, by + 6, 34, 18);
+        ctx.fillStyle = '#ffff00'; ctx.fillRect(bx + 32, by - 4, 8, 10);
+        ctx.fillStyle = e.spareReady ? '#ffff00' : '#111';
+        ctx.fillRect(bx + 22, by + 32, 6, 6); ctx.fillRect(bx + 42, by + 32, 6, 6);
+    } else if (key === 'crysbat') {
+        const bx = 95 + hurtShake, by = 60 + Math.sin(t * 2.2) * 6;
+        const flap = Math.sin(t * 4) * 10;
+        ctx.fillStyle = '#00d2ff';
+        ctx.beginPath(); ctx.moveTo(bx + 20, by + 25); ctx.lineTo(bx - 16, by + 10 + flap); ctx.lineTo(bx + 10, by + 40); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(bx + 50, by + 25); ctx.lineTo(bx + 86, by + 10 + flap); ctx.lineTo(bx + 60, by + 40); ctx.fill();
+        ctx.fillStyle = '#4a2b7a'; ctx.fillRect(bx + 18, by + 14, 34, 36);
+        ctx.fillStyle = e.spareReady ? '#ffff00' : '#ff66b2';
+        ctx.fillRect(bx + 24, by + 26, 6, 6); ctx.fillRect(bx + 40, by + 26, 6, 6);
+    } else if (key === 'magmalin') {
+        const bx = 92 + hurtShake, by = 68;
+        const squish = Math.sin(t * 1.8) * 4;
+        ctx.fillStyle = '#ff4500';
+        ctx.fillRect(bx + 6 - squish, by + 16 + squish, 64 + squish * 2, 52 - squish);
+        ctx.fillStyle = '#ffaa00';
+        ctx.fillRect(bx + 16, by + 24 + squish, 44, 30 - squish);
+        ctx.fillStyle = e.spareReady ? '#ffff00' : '#111';
+        ctx.fillRect(bx + 24, by + 34, 6, 6); ctx.fillRect(bx + 44, by + 34, 6, 6);
+    } else if (key === 'gargo') {
+        const bx = 85 + hurtShake, by = 48 + breathY;
+        ctx.fillStyle = '#5e6478'; ctx.fillRect(bx + 10, by + 35, 70, 75);
+        ctx.fillStyle = '#8b92ab'; ctx.fillRect(bx + 20, by, 50, 42);
+        ctx.fillStyle = '#ffd700';
+        ctx.fillRect(bx + 14, by - 12, 10, 16); ctx.fillRect(bx + 66, by - 12, 10, 16);
+        ctx.fillStyle = e.spareReady ? '#ffff00' : '#ff3333';
+        ctx.fillRect(bx + 28, by + 16, 10, 6); ctx.fillRect(bx + 52, by + 16, 10, 6);
+        ctx.fillStyle = '#434857'; ctx.fillRect(bx - 6, by + 40, 26, 65);
+        ctx.strokeStyle = '#ffd700'; ctx.strokeRect(bx - 6, by + 40, 26, 65);
+    } else if (key === 'lumina') {
+        const bx = 95 + hurtShake, by = 48 + breathY;
+        ctx.fillStyle = '#66f2ff';
+        ctx.fillRect(bx - 16, by + 20 + Math.sin(t * 2) * 5, 8, 8);
+        ctx.fillRect(bx + 78, by + 30 - Math.sin(t * 2) * 5, 8, 8);
+        ctx.fillStyle = '#ff66b2';
+        ctx.beginPath(); ctx.moveTo(bx + 35, by + 38); ctx.lineTo(bx + 68, by + 115); ctx.lineTo(bx + 2, by + 115); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#33e6ff'; ctx.fillRect(bx + 14, by, 42, 42);
+        ctx.fillStyle = '#fff0f5'; ctx.fillRect(bx + 20, by + 10, 30, 26);
+        ctx.fillStyle = e.spareReady ? '#ffff00' : '#00cc66';
+        ctx.fillRect(bx + 24, by + 18, 6, 6); ctx.fillRect(bx + 40, by + 18, 6, 6);
+    } else if (key === 'ignis') {
+        const bx = 85 + hurtShake, by = 46 + breathY;
+        const flame = Math.sin(t * 3) * 5;
+        // 炎のたてがみ
+        ctx.fillStyle = '#ff6600';
+        ctx.fillRect(bx + 14, by - 10 - flame, 62, 54);
+        ctx.fillStyle = '#cc1100';
+        ctx.fillRect(bx + 12, by + 38, 66, 74);
+        ctx.fillStyle = '#222';
+        ctx.fillRect(bx + 22, by + 4, 46, 36);
+        ctx.fillStyle = e.spareReady ? '#ffff00' : '#ffaa00';
+        ctx.fillRect(bx + 30, by + 18, 9, 6); ctx.fillRect(bx + 51, by + 18, 9, 6);
+        // 炎の大剣
+        ctx.fillStyle = '#ffdd00';
+        ctx.fillRect(bx + 86, by + 10 + breathY, 8, 92);
+    } else if (key === 'eclipse') {
+        const bx = 130 + hurtShake, by = 105 + breathY;
+        // 虚無の羽根と日食コア
+        ctx.save();
+        ctx.translate(bx, by);
+        ctx.strokeStyle = e.spareReady ? '#ffff00' : '#d433ff';
+        ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(0, 0, 52 + Math.sin(t * 2) * 4, 0, Math.PI * 2); ctx.stroke();
+        ctx.fillStyle = '#18082b';
+        for (const side of [-1, 1]) {
+            ctx.beginPath();
+            ctx.moveTo(side * 25, -10);
+            ctx.lineTo(side * 95, -45 + Math.sin(t * 2) * 8);
+            ctx.lineTo(side * 75, 25);
+            ctx.closePath(); ctx.fill();
+        }
+        ctx.fillStyle = '#05020a';
+        ctx.beginPath(); ctx.arc(0, 0, 32, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = e.spareReady ? '#ffff00' : '#ff1e1e';
+        ctx.fillRect(-14, -4, 10, 6); ctx.fillRect(4, -4, 10, 6);
+        ctx.restore();
+    } else {
+        // 太陽の騎士王ソルン
+        const capeSway = Math.sin(t * 0.9) * 4;
+        const spearFloat = Math.sin(t * 1.2) * 3.5;
+        const scale = 3;
+        const baseX = Math.round(130 - (32 * scale) / 2 + hurtShake);
+        const baseY = 50;
+
+        ctx.fillStyle = '#1d2b73';
+        ctx.beginPath();
+        ctx.moveTo(baseX + 18, baseY + 34 + breathY);
+        ctx.lineTo(baseX + 78, baseY + 34 + breathY);
+        ctx.lineTo(baseX + 94 + capeSway, baseY + 114);
+        ctx.lineTo(baseX + 2 + capeSway, baseY + 114);
+        ctx.closePath(); ctx.fill();
+
+        ctx.fillStyle = '#d4af37';
+        ctx.fillRect(baseX + 2 + capeSway, baseY + 111, 92, 3);
+
+        drawPixelGrid(ctx, solnBattleSprite.lowerBody, solnBattleSprite.palette, baseX, baseY + 18 * scale, scale);
+
+        const dynamicPalette = { ...solnBattleSprite.palette };
+        if (e.spareReady) dynamicPalette['1'] = '#ffff00';
+        else if (e.hp < 80) dynamicPalette['1'] = '#ff3333';
+        else dynamicPalette['1'] = '#00d2ff';
+
+        drawPixelGrid(ctx, solnBattleSprite.upperBody, dynamicPalette, baseX, baseY + breathY, scale);
+
+        const spearX = baseX + 106;
+        const spearY = baseY + 18 + spearFloat;
+        ctx.fillStyle = '#ffd700';
+        ctx.fillRect(spearX, spearY + 18, 4, 86);
+        ctx.fillStyle = e.spareReady ? '#ffff66' : '#00e5ff';
+        ctx.beginPath();
+        ctx.moveTo(spearX + 2, spearY);
+        ctx.lineTo(spearX - 7, spearY + 18);
+        ctx.lineTo(spearX + 11, spearY + 18);
+        ctx.closePath(); ctx.fill();
+    }
+}
+
+function updateAndDrawFightMinigame() {
+    const ctx = battle.ctx;
+    const w = battle.canvas.width;
+    const h = battle.canvas.height;
+    ctx.clearRect(0, 0, w, h);
+
+    ctx.strokeStyle = '#555';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.ellipse(w / 2, h / 2, w * 0.44, h * 0.36, 0, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.fillStyle = 'rgba(0, 255, 0, 0.25)';
+    ctx.fillRect(w / 2 - 16, 14, 32, h - 28);
+    ctx.strokeStyle = '#00ff00';
+    ctx.strokeRect(w / 2 - 16, 14, 32, h - 28);
+
+    if (battle.fightBar.active) {
+        battle.fightBar.x += battle.fightBar.speed;
+        if (battle.fightBar.x > w - 14) executeFightStrike();
+    }
+
+    ctx.fillStyle = (Math.floor(Date.now() / 60) % 2 === 0) ? '#ffffff' : '#ffff00';
+    ctx.fillRect(battle.fightBar.x - 4, 10, 8, h - 20);
+
+    // 斬撃エフェクト
+    if (battle.slashAnim.active) {
+        battle.slashAnim.timer--;
+        ctx.strokeStyle = '#ff3333';
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.moveTo(w / 2 - 45, 20);
+        ctx.lineTo(w / 2 + 45, h - 20);
+        ctx.stroke();
+        if (battle.slashAnim.timer <= 0) battle.slashAnim.active = false;
+    }
+}
+
+function updateAndDrawEnemyTurn() {
+    const ctx = battle.ctx;
+    const w = battle.canvas.width;
+    const h = battle.canvas.height;
+    ctx.clearRect(0, 0, w, h);
+
+    battle.turnTimer++;
+    spawnBulletPatterns();
+
+    const s = battle.soul;
+    let moved = false;
+
+    const up = gameState.keys['ArrowUp'] || gameState.keys['KeyW'];
+    const down = gameState.keys['ArrowDown'] || gameState.keys['KeyS'];
+    const left = gameState.keys['ArrowLeft'] || gameState.keys['KeyA'];
+    const right = gameState.keys['ArrowRight'] || gameState.keys['KeyD'];
+    const slow = gameState.keys['ShiftLeft'] || gameState.keys['ShiftRight'] || gameState.keys['KeyX'];
+    const moveSpd = slow ? s.speed * 0.52 : s.speed;
+
+    if (s.mode === 'GREEN') {
+        s.x = w / 2;
+        s.y = h / 2;
+        if (up) s.shieldDir = 0;
+        else if (right) s.shieldDir = 1;
+        else if (down) s.shieldDir = 2;
+        else if (left) s.shieldDir = 3;
+
+        const angles = [-Math.PI / 2, 0, Math.PI / 2, Math.PI];
+        const ang = angles[s.shieldDir];
+        ctx.strokeStyle = '#00e640';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, 24, ang - 0.78, ang + 0.78);
+        ctx.stroke();
+    } else if (s.mode === 'PURPLE') {
+        // 3本の水平の蜘蛛の糸描画
+        const linesY = [46, 92, 138];
+        ctx.strokeStyle = 'rgba(212, 51, 255, 0.55)';
+        ctx.lineWidth = 2;
+        for (const ly of linesY) {
+            ctx.beginPath(); ctx.moveTo(0, ly); ctx.lineTo(w, ly); ctx.stroke();
+        }
+        s.y = linesY[s.webLine];
+        if (left) { s.x = Math.max(12, s.x - moveSpd); moved = true; }
+        if (right) { s.x = Math.min(w - 12, s.x + moveSpd); moved = true; }
+    } else if (s.mode === 'BLUE') {
+        let dx = 0;
+        if (left) dx -= moveSpd;
+        if (right) dx += moveSpd;
+        if (dx !== 0) {
+            moved = true;
+            s.x = Math.max(10, Math.min(w - 10, s.x + dx));
+        }
+
+        if (up && s.grounded) {
+            s.vy = -7.3;
+            s.grounded = false;
+            sound.seJump();
+        }
+        if (!up && s.vy < -2.2) s.vy = -2.2;
+
+        s.vy += 0.34;
+        s.y += s.vy;
+        if (s.y >= h - 10) {
+            s.y = h - 10;
+            s.vy = 0;
+            s.grounded = true;
+        }
+        if (Math.abs(s.vy) > 0.4) moved = true;
+    } else {
+        let dx = 0, dy = 0;
+        if (up) dy -= moveSpd;
+        if (down) dy += moveSpd;
+        if (left) dx -= moveSpd;
+        if (right) dx += moveSpd;
+        if (dx !== 0 || dy !== 0) {
+            moved = true;
+            s.x = Math.max(10, Math.min(w - 10, s.x + dx));
+            s.y = Math.max(10, Math.min(h - 10, s.y + dy));
+        }
+    }
+
+    if (s.invuln > 0) s.invuln--;
+
+    // 弾幕更新＆当たり判定
+    for (let i = battle.bullets.length - 1; i >= 0; i--) {
+        const b = battle.bullets[i];
+        if (b.type === 'gravity_ball') b.vy += b.gy;
+        b.x += b.vx;
+        b.y += b.vy;
+
+        if (b.x < -45 || b.x > w + 45 || b.y < -45 || b.y > h + 45) {
+            battle.bullets.splice(i, 1);
+            continue;
+        }
+
+        const colorMap = { blue: '#00d2ff', orange: '#ff8c00', green: '#00e640', white: '#ffffff' };
+        ctx.fillStyle = colorMap[b.color] || '#ffffff';
+
+        if (s.mode === 'GREEN' && b.type === 'note') {
+            const dist = Math.hypot(s.x - b.x, s.y - b.y);
+            if (dist <= 27 && dist >= 16 && s.shieldDir === b.dir) {
+                sound.seShieldBlock();
+                if (b.color === 'green') healPlayerInBattle(4);
+                battle.bullets.splice(i, 1);
+                continue;
+            }
+        }
+
+        let hit = false;
+        if (b.type === 'circle' || b.type === 'note' || b.type === 'gravity_ball') {
+            ctx.beginPath();
+            ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+            ctx.fill();
+            if (Math.hypot(s.x - b.x, s.y - b.y) < b.r + 5) hit = true;
+        } else if (b.type === 'rect') {
+            ctx.fillRect(b.x, b.y, b.w, b.h);
+            if (s.x + 5 > b.x && s.x - 5 < b.x + b.w && s.y + 5 > b.y && s.y - 5 < b.y + b.h) {
+                hit = true;
+            }
+        }
+
+        if (hit) {
+            if (b.color === 'green') {
+                healPlayerInBattle(4);
+                battle.bullets.splice(i, 1);
+            } else if (s.invuln === 0) {
+                if (b.color === 'blue' && !moved) {
+                    // 静止回避
+                } else if (b.color === 'orange' && moved) {
+                    // 移動回避
+                } else {
+                    const rawDmg = battle.config.atk - Math.floor(gameState.player.armor.def / 2);
+                    damagePlayer(Math.max(2, Math.round(rawDmg * 0.45)));
+                    if (gameState.player.hp <= 0) return;
+                }
+            }
+        }
+    }
+
+    if (s.invuln === 0 || Math.floor(s.invuln / 4) % 2 === 0) {
+        const heartColors = { RED: '#ff1e1e', GREEN: '#00e640', BLUE: '#00d2ff', PURPLE: '#d433ff' };
+        drawPixelHeart(ctx, s.x, s.y, heartColors[s.mode]);
+    }
+
+    if (battle.turnTimer >= battle.turnDuration) {
+        enterPlayerMenu();
+    }
+}
+
+function drawPixelHeart(ctx, cx, cy, color) {
+    ctx.fillStyle = color;
+    const p = 2;
+    const ox = Math.round(cx - 7);
+    const oy = Math.round(cy - 7);
+    const shape = ['0110110','1111111','1111111','1111111','0111110','0011100','0001000'];
+    for (let r = 0; r < shape.length; r++) {
+        for (let c = 0; c < shape[r].length; c++) {
+            if (shape[r][c] === '1') ctx.fillRect(ox + c * p, oy + r * p, p, p);
+        }
+    }
+}
+
+function healPlayerInBattle(amount) {
+    sound.seHeal();
+    gameState.player.hp = Math.min(gameState.player.maxHp, gameState.player.hp + amount);
+    updatePlayerHudUI();
+}
+
+function damagePlayer(amount) {
+    sound.seDamage();
+    triggerShake();
+    battle.soul.invuln = 48;
+    gameState.player.hp = Math.max(0, gameState.player.hp - amount);
+    updatePlayerHudUI();
+
+    if (gameState.player.hp <= 0) triggerGameOver();
+}
+
+function winBattleByFight() {
+    battle.state = 'WIN';
+    sound.stopBgm();
+    document.getElementById('battle-canvas').classList.remove('active');
+    const msgEl = document.getElementById('battle-message');
+    msgEl.style.display = 'block';
+
+    const p = gameState.player;
+    p.exp += battle.config.expReward;
+    p.gold += battle.config.goldReward;
+    gameState.story.killedCount++;
+
+    const newLv = 1 + Math.floor(p.exp / 35);
+    let lvMsg = '';
+    if (newLv > p.lv) {
+        p.lv = newLv;
+        p.maxHp = 20 + (p.lv - 1) * 4;
+        p.hp = p.maxHp;
+        lvMsg = '\n* あなたの LOVE が あがった！';
+    }
+    updatePlayerHudUI();
+
+    typeText(msgEl, `* ${battle.config.name}は 光の塵となって 消えた。\n* 勝利！ ${battle.config.expReward} EXP と ${battle.config.goldReward} G を 手に入れた！${lvMsg}`, 420, () => {
+        setTimeout(() => finishBattleSuccess('KILLED'), 1350);
+    });
+}
+
+function finishBattleSuccess(resultType) {
+    document.getElementById('soul-mode-badge').classList.remove('active');
+
+    if (battle.config.isBoss) {
+        gameState.story.bossResults[battle.enemyKey] = resultType;
+    }
+
+    if (battle.enemyKey === 'soln') {
+        // 不殺ルート（全ボス和解＆キル0）なら真の黒幕エクリプス出現
+        if (resultType === 'SPARED' && gameState.story.killedCount === 0) {
+            triggerEclipseSurprise();
+            return;
+        }
+        triggerFinalEnding();
+    } else if (battle.enemyKey === 'eclipse') {
+        triggerFinalEnding();
+    } else {
+        switchScreen('field');
+        initField();
+    }
+}
+
+function triggerEclipseSurprise() {
+    battle.state = 'DIALOGUE';
+    const msgEl = document.getElementById('battle-message');
+    msgEl.style.display = 'block';
+    sound.stopBgm();
+    triggerShake();
+
+    typeText(msgEl, '* …………！？ 太陽の門の 奥から 漆黒の影が 溢れ出す！\n* 「優しい人間よ……希望など 私が すべて 飲み込んでやろう！」', 170, () => {
+        setTimeout(() => startBattle('eclipse'), 1500);
+    });
+}
+
+/**
+ * ============================================================================
+ * 6. 3ルートのイラスト付きマルチステージ・エピローグ＆スタッフロール
+ * ============================================================================
+ */
+const epilogue = {
+    slides: [],
+    slideIndex: 0,
+    endingType: 'PACIFIST'
+};
+
+function triggerFinalEnding() {
+    switchScreen('end');
+    document.getElementById('retry-btn').style.display = 'none';
+    const nextBtn = document.getElementById('end-next-btn');
+    nextBtn.style.display = 'inline-flex';
+
+    const res = gameState.story.bossResults;
+    const kills = gameState.story.killedCount;
+    const spares = gameState.story.sparedCount;
+
+    const statsEl = document.getElementById('end-stats');
+    statsEl.style.display = 'block';
+    statsEl.textContent = `【最終記録】 LV: ${gameState.player.lv} | 和解: ${spares} | 討伐: ${kills} | 所持金: ${gameState.player.gold}G | タイム: ${formatPlayTime(gameState.story.playSeconds)}`;
+
+    const titleEl = document.getElementById('end-title');
+
+    if (kills === 0 && res.eclipse) {
+        // 1. TRUE PACIFIST ENDING
+        epilogue.endingType = 'PACIFIST';
+        sound.playBgm('victory');
+        titleEl.textContent = 'TRUE PACIFIST ENDING: 太陽の夜明け';
+        titleEl.style.color = '#ffff00';
+
+        epilogue.slides = [
+            {
+                text: '皆既日食の呪い「エクリプス」は あなたの優しさに 抱かれ、\n数百年ぶりに ソラリス遺跡群の 封印が 完全に 解き放たれた！',
+                draw: (ctx) => {
+                    const g = ctx.createLinearGradient(0, 0, 0, 270);
+                    g.addColorStop(0, '#ff8800'); g.addColorStop(0.5, '#ffdd55'); g.addColorStop(1, '#3b7a57');
+                    ctx.fillStyle = g; ctx.fillRect(0, 0, 480, 270);
+                    ctx.fillStyle = '#ffffcc'; ctx.beginPath(); ctx.arc(240, 120, 48, 0, Math.PI * 2); ctx.fill();
+                    ctx.fillStyle = '#2d5a3c'; ctx.fillRect(0, 185, 480, 85);
+                }
+            },
+            {
+                text: '【後日談】 ガーゴは 遺跡の庭園師となり、花畑を 守り続けている。\nルミナは 地上のコンサートホールで 希望の歌を 響かせている！',
+                draw: (ctx) => {
+                    ctx.fillStyle = '#1c3b57'; ctx.fillRect(0, 0, 480, 270);
+                    ctx.fillStyle = '#8b92ab'; ctx.fillRect(90, 90, 60, 90);                    ctx.fillStyle = '#ffea00'; ctx.fillRect(110, 75, 20, 15);
+                    ctx.fillStyle = '#ff66b2'; ctx.fillRect(300, 100, 50, 80);
+                    ctx.fillStyle = '#33e6ff'; ctx.fillRect(305, 70, 40, 30);
+                }
+            },
+            {
+                text: '【後日談】 イグニスは 太陽騎士団の 新たな団長として 街の安全を守り、\n騎士王ソルンは あなたとともに 地上の太陽を 見上げて 微笑んだ。',
+                draw: (ctx) => {
+                    ctx.fillStyle = '#2b1b47'; ctx.fillRect(0, 0, 480, 270);
+                    ctx.fillStyle = '#ffd700'; ctx.fillRect(150, 75, 45, 95);
+                    ctx.fillStyle = '#2b65d9'; ctx.fillRect(250, 115, 26, 55);
+                    ctx.fillStyle = '#ffd466'; ctx.fillRect(253, 96, 20, 19);
+                }
+            },
+            {
+                text: '【STAFF ROLL】\nUNDER-SOUL: CHRONICLES OF THE RUINED SUN — COMPLETE EDITION\n\n誰も 傷つけず、すべての魂と 心を通わせた あなたの物語に 感謝を！',
+                draw: (ctx) => {
+                    ctx.fillStyle = '#080512'; ctx.fillRect(0, 0, 480, 270);
+                    drawPixelHeart(ctx, 180, 135, '#ff1e1e');
+                    drawPixelHeart(ctx, 220, 135, '#00e640');
+                    drawPixelHeart(ctx, 260, 135, '#00d2ff');
+                    drawPixelHeart(ctx, 300, 135, '#d433ff');
+                }
+            }
+        ];
+    } else if (spares === 0 && kills >= 4) {
+        // 2. GENOCIDE ENDING
+        epilogue.endingType = 'GENOCIDE';
+        sound.playBgm('gameover');
+        titleEl.textContent = 'GENOCIDE ENDING: 灰色の玉座';
+        titleEl.style.color = '#ff2424';
+
+        epilogue.slides = [
+            {
+                text: '太陽の騎士王 ソルンも 塵となり、ソラリス遺跡群には ただ 灰だけが 舞う。\n開かれた 太陽の門の向こうに 広がっていたのは、音のない 灰色の空だけだった。',
+                draw: (ctx) => {
+                    ctx.fillStyle = '#141414'; ctx.fillRect(0, 0, 480, 270);
+                    ctx.fillStyle = '#333'; ctx.fillRect(0, 190, 480, 80);
+                    drawPixelHeart(ctx, 240, 130, '#ff0000');
+                }
+            },
+            {
+                text: '【STAFF ROLL】\nUNDER-SOUL: CHRONICLES OF THE RUINED SUN\n\nあなたは 圧倒的な力を 手に入れた。……だが、もう 誰も いない。',
+                draw: (ctx) => {
+                    ctx.fillStyle = '#080808'; ctx.fillRect(0, 0, 480, 270);
+                    drawPixelHeart(ctx, 240, 135, '#ff0000');
+                }
+            }
+        ];
+    } else {
+        // 3. NEUTRAL ENDING
+        epilogue.endingType = 'NEUTRAL';
+        sound.playBgm('prologue');
+        titleEl.textContent = 'NEUTRAL ENDING: 残響の旅路';
+        titleEl.style.color = '#00d2ff';
+
+        epilogue.slides = [
+            {
+                text: '太陽の門は 開かれ、あなたは 地上の光のもとへと 帰還した。\n守られた命と、失われた命―― ふたつの記憶を 胸に抱きながら。',
+                draw: (ctx) => {
+                    const g = ctx.createLinearGradient(0, 0, 0, 270);
+                    g.addColorStop(0, '#141e30'); g.addColorStop(1, '#243b55');
+                    ctx.fillStyle = g; ctx.fillRect(0, 0, 480, 270);
+                    drawPixelHeart(ctx, 215, 135, '#ff1e1e');
+                    drawPixelHeart(ctx, 265, 135, '#ffd700');
+                }
+            },
+            {
+                text: '【STAFF ROLL】\nUNDER-SOUL: CHRONICLES OF THE RUINED SUN\n\nもし 誰も 傷つけずに 旅を 終えられたなら……真の夜明けが 訪れるかもしれない。',
+                draw: (ctx) => {
+                    ctx.fillStyle = '#090b14'; ctx.fillRect(0, 0, 480, 270);
+                    drawPixelHeart(ctx, 240, 135, '#00d2ff');
+                }
+            }
+        ];
+    }
+
+    epilogue.slideIndex = 0;
+    showEpilogueSlide();
+}
+
+function showEpilogueSlide() {
+    const slide = epilogue.slides[epilogue.slideIndex];
+    const ctx = document.getElementById('end-illustration-canvas').getContext('2d');
+    ctx.clearRect(0, 0, 480, 270);
+    slide.draw(ctx);
+
+    const isLast = epilogue.slideIndex >= epilogue.slides.length - 1;
+    document.getElementById('end-next-btn').style.display = isLast ? 'none' : 'inline-flex';
+    document.getElementById('retry-btn').style.display = isLast ? 'inline-flex' : 'none';
+
+    typeText(document.getElementById('end-description'), slide.text, 400);
+}
+
+function advanceEpilogue() {
+    if (gameState.isTyping) {
+        finishTyping();
+        return;
+    }
+    if (epilogue.slideIndex < epilogue.slides.length - 1) {
+        epilogue.slideIndex++;
+        sound.seSelect();
+        showEpilogueSlide();
+    } else {
+        returnToTitle();
+    }
+}
+
+function triggerGameOver() {
+    battle.state = 'GAMEOVER';
+    sound.stopBgm();
+    switchScreen('end');
+    sound.seHeartBreak();
+
+    document.getElementById('end-stats').style.display = 'none';
+    document.getElementById('end-next-btn').style.display = 'none';
+    document.getElementById('retry-btn').style.display = 'inline-flex';
+
+    const title = document.getElementById('end-title');
+    title.textContent = 'GAME OVER';
+    title.style.color = '#ffffff';
+
+    const canvas = document.getElementById('end-illustration-canvas');
+    const ctx = canvas.getContext('2d');
+
+    let frame = 0;
+    const shards = [
+        { x: 234, y: 130, vx: -2.0, vy: -2.8 },
+        { x: 246, y: 130, vx: 2.1, vy: -2.4 },
+        { x: 232, y: 140, vx: -2.4, vy: -1.1 },
+        { x: 248, y: 140, vx: 2.3, vy: -1.3 }
+    ];
+
+    function animBreak() {
+        if (gameState.screen !== 'end') return;
+        ctx.clearRect(0, 0, 480, 270);
+        if (frame < 35) {
+            drawPixelHeart(ctx, 240 + (frame % 2 === 0 ? -2 : 2), 135, '#ff0000');
+            ctx.fillStyle = '#000';
+            ctx.fillRect(239, 126, 2, 18);
+        } else {
+            ctx.fillStyle = '#ff0000';
+            for (const sh of shards) {
+                sh.x += sh.vx;
+                sh.y += sh.vy;
+                sh.vy += 0.14;
+                ctx.fillRect(sh.x, sh.y, 5, 5);
+            }
+        }
+        frame++;
+        if (frame < 120) requestAnimationFrame(animBreak);
+    }
+    animBreak();
+
+    setTimeout(() => {
+        sound.playBgm('gameover');
+        typeText(
+            document.getElementById('end-description'),
+            'あなたの 魂は 砕け散ってしまった……。\n\nあきらめては いけない！ FRISK！ 『ケツイ』を 抱くんだ！',
+            320
+        );
+    }, 900);
+}
+
+/**
+ * ============================================================================
+ * 7. キーボード・タッチ・クリック統合入力ハンドラ
+ * ============================================================================
+ */
+function handleConfirmKey() {
+    sound.init();
+
+    if (gameState.screen === 'title') {
+        if (titleScreen.helpOpen) {
+            sound.seCancel();
+            titleScreen.helpOpen = false;
+            document.getElementById('title-help-modal').classList.remove('active');
+            return;
+        }
+        if (titleScreen.menuIndex === 0) {
+            sound.seSelect();
+            gameState.player = defaultPlayerState();
+            gameState.story = defaultStoryState();
+            startPrologue();
+        } else if (titleScreen.menuIndex === 1) {
+            const saved = loadGameFromStorage();
+            if (!saved) {
+                sound.seCancel();
+                return;
+            }
+            gameState.player = { ...defaultPlayerState(), ...saved.player };
+            gameState.story = { ...defaultStoryState(), ...saved.story };
+            sound.seSelect();
+            switchScreen('field');
+            initField();
+        } else {
+            sound.seSelect();
+            titleScreen.helpOpen = true;
+            document.getElementById('title-help-modal').classList.add('active');
+        }
+        return;
+    }
+
+    if (gameState.screen === 'prologue') {
+        advancePrologue();
+        return;
+    }
+
+    if (gameState.screen === 'field') {
+        interactField();
+        return;
+    }
+
+    if (gameState.screen === 'battle') {
+        if (gameState.isTyping) {
+            finishTyping();
+            return;
+        }
+        if (battle.state === 'MENU') {
+            sound.seSelect();
+            const cmds = ['TARGET', 'ACT', 'ITEM', 'MERCY'];
+            openSubMenu(cmds[battle.mainCmdIndex]);
+        } else if (battle.state === 'SUBMENU') {
+            sound.seSelect();
+            const item = battle.currentSubItems[battle.subMenuIndex];
+            if (item && item.action) item.action();
+        } else if (battle.state === 'FIGHT_MINIGAME') {
+            executeFightStrike();
+        }
+        return;
+    }
+
+    if (gameState.screen === 'end') {
+        if (battle.state === 'GAMEOVER') {
+            if (gameState.isTyping) finishTyping();
+            else returnToTitle();
+        } else {
+            advanceEpilogue();
+        }
+    }
+}
+
+function handleCancelKey() {
+    if (gameState.screen === 'title' && titleScreen.helpOpen) {
+        sound.seCancel();
+        titleScreen.helpOpen = false;
+        document.getElementById('title-help-modal').classList.remove('active');
+        return;
+    }
+    if (gameState.screen === 'prologue') {
+        sound.seSelect();
+        finishPrologue();
+        return;
+    }
+    if (gameState.screen === 'field') {
+        if (field.shopOpen) closeShop();
+        else if (field.statusOpen) toggleFieldStatus();
+        else if (gameState.isTyping) finishTyping();
+        return;
+    }
+    if (gameState.screen === 'battle') {
+        if (gameState.isTyping) finishTyping();
+        else if (battle.state === 'SUBMENU') {
+            sound.seCancel();
+            enterPlayerMenu();
+        }
+    }
+}
+
+function handleNavigationKey(code) {
+    if (gameState.screen === 'title') {
+        if (titleScreen.helpOpen) return;
+        if (code === 'ArrowUp' || code === 'KeyW') {
+            titleScreen.menuIndex = (titleScreen.menuIndex + 2) % 3;
+            sound.seCursor();
+            updateTitleMenuUI();
+        } else if (code === 'ArrowDown' || code === 'KeyS') {
+            titleScreen.menuIndex = (titleScreen.menuIndex + 1) % 3;
+            sound.seCursor();
+            updateTitleMenuUI();
+        }
+        return;
+    }
+
+    if (gameState.screen === 'field' && field.shopOpen) {
+        const total = SHOPS[field.currentShopKey].items.length + 1;
+        if (code === 'ArrowUp' || code === 'KeyW') {
+            field.shopIndex = (field.shopIndex - 1 + total) % total;
+            sound.seCursor();
+            renderShop();
+        } else if (code === 'ArrowDown' || code === 'KeyS') {
+            field.shopIndex = (field.shopIndex + 1) % total;
+            sound.seCursor();
+            renderShop();
+        }
+        return;
+    }
+
+    if (gameState.screen !== 'battle') return;
+
+    // 紫の魂（蜘蛛の糸の上下移動）
+    if (battle.state === 'ENEMY_TURN' && battle.soul.mode === 'PURPLE') {
+        if ((code === 'ArrowUp' || code === 'KeyW') && battle.soul.webLine > 0) {
+            battle.soul.webLine--;
+            sound.seCursor();
+        } else if ((code === 'ArrowDown' || code === 'KeyS') && battle.soul.webLine < 2) {
+            battle.soul.webLine++;
+            sound.seCursor();
+        }
+        return;
+    }
+
+    if (battle.state === 'MENU') {
+        if (code === 'ArrowLeft' || code === 'KeyA') {
+            battle.mainCmdIndex = (battle.mainCmdIndex + 3) % 4;
+            sound.seCursor();
+            updateMainCmdSelection();
+        } else if (code === 'ArrowRight' || code === 'KeyD') {
+            battle.mainCmdIndex = (battle.mainCmdIndex + 1) % 4;
+            sound.seCursor();
+            updateMainCmdSelection();
+        }
+    } else if (battle.state === 'SUBMENU') {
+        const len = battle.currentSubItems.length;
+        if (len <= 1) return;
+        let next = battle.subMenuIndex;
+
+        if (code === 'ArrowRight' || code === 'KeyD') next = (next + 1) % len;
+        if (code === 'ArrowLeft' || code === 'KeyA') next = (next - 1 + len) % len;
+        if (code === 'ArrowDown' || code === 'KeyS') next = (next + 2) % len;
+        if (code === 'ArrowUp' || code === 'KeyW') next = (next - 2 + len) % len;
+
+        if (next !== battle.subMenuIndex) {
+            battle.subMenuIndex = next;
+            sound.seCursor();
+            updateSubMenuSelection();
+        }
+    }
+}
+
+function returnToTitle() {
+    sound.seSelect();
+    document.getElementById('soul-mode-badge').classList.remove('active');
+    switchScreen('title');
+    sound.playBgm('title');
+    initTitleScreen();
+}
+
+window.addEventListener('keydown', (e) => {
+    const navCodes = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'Enter', 'Tab'];
+    if (navCodes.includes(e.code)) e.preventDefault();
+
+    if (!gameState.keys[e.code]) {
+        gameState.keys[e.code] = true;
+
+        if (e.code === 'KeyM') {
+            sound.init();
+            const isOn = sound.toggleMute();
+            document.getElementById('audio-toggle').textContent = isOn ? '♪ SOUND: ON [M]' : '♪ SOUND: OFF [M]';
+        } else if (e.code === 'KeyZ' || e.code === 'Enter' || e.code === 'Space') {
+            handleConfirmKey();
+        } else if (e.code === 'KeyX' || e.code === 'Escape') {
+            handleCancelKey();
+        } else if ((e.code === 'KeyC' || e.code === 'Tab') && gameState.screen === 'field') {
+            toggleFieldStatus();
+        } else {
+            handleNavigationKey(e.code);
+        }
+    }
+});
+
+window.addEventListener('keyup', (e) => {
+    gameState.keys[e.code] = false;
+});
+
+// UIイベントバインド
+document.getElementById('audio-toggle').addEventListener('click', (e) => {
+    sound.init();
+    const isOn = sound.toggleMute();
+    e.target.textContent = isOn ? '♪ SOUND: ON [M]' : '♪ SOUND: OFF [M]';
+});
+
+document.getElementById('start').addEventListener('click', () => handleConfirmKey());
+document.getElementById('pad-toggle').addEventListener('click', () => {
+    document.getElementById('mobile-controls').classList.toggle('force-show');
+});
+
+document.querySelectorAll('.title-menu-item').forEach((item, idx) => {
+    item.addEventListener('mouseenter', () => {
+        if (titleScreen.menuIndex !== idx) {
+            titleScreen.menuIndex = idx;
+            sound.seCursor();
+            updateTitleMenuUI();
+        }
+    });
+    item.addEventListener('click', () => {
+        titleScreen.menuIndex = idx;
+        updateTitleMenuUI();
+        handleConfirmKey();
+    });
+});
+
+document.getElementById('close-help-btn').addEventListener('click', () => handleCancelKey());
+document.getElementById('prologue-screen').addEventListener('click', (e) => {
+    if (e.target.id === 'prologue-skip-btn') finishPrologue();
+    else advancePrologue();
+});
+document.getElementById('end-next-btn').addEventListener('click', () => advanceEpilogue());
+document.getElementById('retry-btn').addEventListener('click', () => returnToTitle());
+document.getElementById('field-dialog').addEventListener('click', () => interactField());
+
+document.querySelectorAll('.action-btn').forEach((btn, idx) => {
+    btn.addEventListener('click', () => {
+        if (gameState.screen !== 'battle') return;
+        if (battle.state === 'MENU' || battle.state === 'SUBMENU') {
+            battle.mainCmdIndex = idx;
+            updateMainCmdSelection();
+            sound.seSelect();
+            const cmds = ['TARGET', 'ACT', 'ITEM', 'MERCY'];
+            openSubMenu(cmds[idx]);
+        }
+    });
+});
+
+document.getElementById('battle-box').addEventListener('click', () => {
+    if (gameState.screen !== 'battle') return;
+    if (gameState.isTyping) finishTyping();
+    else if (battle.state === 'FIGHT_MINIGAME') executeFightStrike();
+});
+
+document.querySelectorAll('.v-btn').forEach(btn => {
+    const key = btn.getAttribute('data-key');
+    const press = (e) => {
+        e.preventDefault();
+        sound.init();
+        if (!gameState.keys[key]) {
+            gameState.keys[key] = true;
+            if (key === 'KeyZ') handleConfirmKey();
+            else if (key === 'KeyX') handleCancelKey();
+            else if (key === 'KeyC' && gameState.screen === 'field') toggleFieldStatus();
+            else handleNavigationKey(key);
+        }
+    };
+    const release = (e) => {
+        e.preventDefault();
+        gameState.keys[key] = false;
+    };
+    btn.addEventListener('touchstart', press, { passive: false });
+    btn.addEventListener('touchend', release, { passive: false });
+    btn.addEventListener('mousedown', press);
+    btn.addEventListener('mouseup', release);
+    btn.addEventListener('mouseleave', release);
+});
+
+window.onload = () => {
+    initTitleScreen();
+};
+</script>
 </body>
 </html>
