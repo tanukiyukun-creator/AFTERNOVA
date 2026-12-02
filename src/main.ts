@@ -1,470 +1,607 @@
 import "./style.css";
 
 type Scene = "title" | "intro" | "world" | "battle";
-type Choice = "quiet" | "direct";
+type Direction = "up" | "down" | "left" | "right";
+type Command = "fight" | "talk" | "item" | "mercy";
 
-let scene: Scene = "title";
-let choice:Choice="quiet";
-let dialogueIndex=0;
-let hp=24;
-let raf=0;
+const app = document.querySelector<HTMLDivElement>("#app");
+if (!app) throw new Error("Missing #app");
 
-const app=document.querySelector<HTMLDivElement>("#app");
-if(!app) throw new Error("app");
-
-app.innerHTML=`
+app.innerHTML = `
 <div class="game">
-  <div class="fx-noise"></div>
   <section id="title" class="scene title">
-    <div class="title-sky"></div><div class="title-moon"></div>
-    <div class="title-cloud cloud-a"></div><div class="title-cloud cloud-b"></div>
-    <div class="title-city far"></div><div class="title-city mid"></div><div class="title-city near"></div>
-    <div class="title-stars"></div><div class="title-rain"></div>
-    <div class="title-copy">
-      <div class="micro">AN ORIGINAL STORY / 01:17 AM</div>
-      <h1>AFTERNOVA</h1><div class="sigil">✦</div>
-      <p>THE WORLD IS QUIET AFTER THE LIGHT</p>
-      <button id="start">BEGIN</button><small>© AFTERNOVA PROJECT</small>
+    <canvas id="title-canvas" class="scene-canvas"></canvas>
+    <div class="title-overlay">
+      <div class="title-kicker">AN ORIGINAL RPG / 01:17 AM</div>
+      <h1>AFTERNOVA</h1>
+      <p>THE WORLD WENT QUIET</p>
+      <button id="start" class="primary-button">BEGIN</button>
+      <div class="title-foot">A STORY ABOUT THE THINGS WE HEAR WHEN EVERYTHING ELSE STOPS.</div>
     </div>
   </section>
 
   <section id="intro" class="scene hidden">
+    <canvas id="intro-canvas" class="scene-canvas"></canvas>
     <div class="intro-card">
-      <div class="chapter">CHAPTER 01</div><div class="intro-line"></div>
-      <h2>THE MORNING<br><i>THAT NEVER CAME</i></h2>
+      <div class="chapter">CHAPTER 01</div>
+      <h2>THE MORNING<br><em>THAT NEVER CAME</em></h2>
       <p>ある朝、世界から「音」がひとつ消えた。</p>
-      <button id="intro-next">目を覚ます</button>
+      <button id="intro-next" class="text-button">目を覚ます <span>→</span></button>
     </div>
   </section>
 
   <section id="world" class="scene hidden">
-    <canvas id="game-canvas" class="game-canvas" width="1600" height="900"></canvas>
-    <div class="world-hud"><span>AFTERNOVA</span><span id="time">06:42</span></div>
-    <div class="world-caption"><b>自室</b><span>川越 / 06:42</span></div>
-    <div class="hint">WASD / 矢印キー　・　調べる</div>
+    <canvas id="world-canvas" class="scene-canvas"></canvas>
+    <div class="world-hud"><span>AFTERNOVA</span><span>06:42</span></div>
+    <div class="world-location"><strong>自室</strong><small>川越 / 06:42</small></div>
+    <div class="world-help">WASD / 矢印　移動　　SPACE　調べる</div>
     <div id="dialogue" class="dialogue hidden">
-      <div class="speaker" id="speaker">—</div><div class="dialogue-text" id="dialogue-text"></div>
-      <button id="dialogue-next">▶</button>
+      <div class="dialogue-speaker" id="dialogue-speaker">—</div>
+      <div class="dialogue-text" id="dialogue-text"></div>
+      <button id="dialogue-next">▼</button>
     </div>
-    <div class="touch-zone" id="touch-zone"></div>
+    <div id="touch-zone" class="touch-zone"></div>
   </section>
 
   <section id="battle" class="scene hidden">
-    <canvas id="battle-canvas" class="battle-canvas" width="1200" height="700"></canvas>
-    <div class="battle-bg"><div class="stars"></div><div class="battle-vignette"></div><div class="horizon"></div><div class="battle-floor"></div></div>
-    <div class="battle-top"><span>UNKNOWN / 01</span><span>THREAT LEVEL : ?</span></div>
-    <div class="enemy"><div class="enemy-glow"></div><div class="enemy-ring"></div><div class="enemy-shape"><i></i><b></b><em></em></div><div class="enemy-name">THE LISTENER</div></div>
-    <div class="battle-box"><div class="battle-status"><span>YOU</span><strong id="hp">24 / 24</strong></div><div class="heart" id="heart">◆</div><div class="battle-message" id="battle-message">それは、こちらを見ている。</div></div>
-    <div class="commands">
-      <button data-cmd="fight"><b>FIGHT</b><small>攻撃</small></button><button data-cmd="talk"><b>TALK</b><small>話す</small></button>
-      <button data-cmd="item"><b>ITEM</b><small>持ち物</small></button><button data-cmd="mercy"><b>MERCY</b><small>逃がす</small></button>
+    <canvas id="battle-canvas" class="scene-canvas"></canvas>
+    <div class="battle-ui">
+      <div class="battle-header"><span>UNKNOWN / 01</span><span>THE LISTENER</span></div>
+      <div class="enemy-nameplate">THE LISTENER</div>
+      <div class="battle-box">
+        <div class="battle-hud"><span>YOU</span><span id="hp">24 / 24</span></div>
+        <div id="battle-message" class="battle-message">それは、こちらを見ている。</div>
+      </div>
+      <div class="commands">
+        <button data-cmd="fight"><b>FIGHT</b><small>攻撃</small></button>
+        <button data-cmd="talk"><b>TALK</b><small>話す</small></button>
+        <button data-cmd="item"><b>ITEM</b><small>持ち物</small></button>
+        <button data-cmd="mercy"><b>MERCY</b><small>慈悲</small></button>
+      </div>
+      <div class="battle-help">矢印 / WASD　心を動かす　　ESC　戻る</div>
     </div>
   </section>
 </div>`;
 
-const $=<T extends HTMLElement>(s:string)=>document.querySelector<T>(s)!;
-const screens={title:$("#title"),intro:$("#intro"),world:$("#world"),battle:$("#battle")};
-const dialogue=$("#dialogue"),speaker=$("#speaker"),dialogueText=$("#dialogue-text");
-const canvas=$("#game-canvas") as HTMLCanvasElement;
-const ctx=canvas.getContext("2d")!;
-const battleCanvas=$("#battle-canvas") as HTMLCanvasElement;
-const battleCtx=battleCanvas.getContext("2d")!;
-let battleStarted=false;
-let battleHeartX=600;
-let battleHeartY=500;
-let battleLast=performance.now();
-const battleKeys=new Set<string>();
-let battleBullets:Array<{x:number;y:number;vx:number;vy:number;r:number;life:number;kind:number}>=[];
-let playerX=800,playerY=600;
-let moving=false,walkTime=0;
-let lastMoveTime=performance.now();
-let dialogueTimer:number|undefined;
-let battleTurn=0;
-
-function resizeCanvas(){
-  const dpr=Math.min(window.devicePixelRatio||1,2);
-  const rect=canvas.getBoundingClientRect();
-  const w=Math.max(1,Math.round(rect.width*dpr)),h=Math.max(1,Math.round(rect.height*dpr));
-  if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
-}
-window.addEventListener("resize",resizeCanvas);
-
-function go(id:"intro"|"world"|"battle"){
-  Object.values(screens).forEach(x=>x.classList.add("hidden"));
-  screens[id].classList.remove("hidden"); scene=id;
-  if(id==="world"){playerX=800;playerY=620;resizeCanvas();}
-  if(id==="battle") startBattle();
-}
-function startBattle(){
-  battleStarted=true;battleTurn=0;hp=24;
-  battleHeartX=600;battleHeartY=500;battleBullets=[];
-  $("#hp").textContent="24 / 24";
-  battleMessage("それは、こちらを見ている。");
-  battleLast=performance.now();
-}
-function start(){
-  go("intro");
-  const intro=$("#intro"); intro.classList.remove("arrive");
-  requestAnimationFrame(()=>intro.classList.add("arrive"));
-}
-$("#start").onclick=start;
-$("#intro-next").onclick=()=>{
-  go("world");
-  setTimeout(()=>show("—","目が覚めた。\\n……何かがおかしい。",()=>show("—","静かすぎる。窓の外から、何も聞こえない。")),350);
+const $ = <T extends HTMLElement>(selector: string) => document.querySelector<T>(selector)!;
+const screens: Record<Scene, HTMLElement> = {
+  title: $("#title"), intro: $("#intro"), world: $("#world"), battle: $("#battle")
 };
+const titleCanvas = $("#title-canvas") as HTMLCanvasElement;
+const titleCtx = titleCanvas.getContext("2d")!;
+const introCanvas = $("#intro-canvas") as HTMLCanvasElement;
+const introCtx = introCanvas.getContext("2d")!;
+const worldCanvas = $("#world-canvas") as HTMLCanvasElement;
+const worldCtx = worldCanvas.getContext("2d")!;
+const battleCanvas = $("#battle-canvas") as HTMLCanvasElement;
+const battleCtx = battleCanvas.getContext("2d")!;
 
-function show(name:string,text:string,next?:()=>void){
-  if(dialogueTimer) clearInterval(dialogueTimer);
-  dialogue.classList.remove("hidden"); speaker.textContent=name; dialogueText.textContent="";
-  dialogue.dataset.ready="0"; dialogue.dataset.next=next?"1":"0";
-  let i=0;
-  dialogueTimer=window.setInterval(()=>{
-    dialogueText.textContent=text.slice(0,++i);
-    if(i>=text.length){clearInterval(dialogueTimer);dialogue.dataset.ready="1";}
-  },18);
-  $("#dialogue-next").onclick=()=>{
-    if(dialogue.dataset.ready!=="1"){if(dialogueTimer)clearInterval(dialogueTimer);dialogueText.textContent=text;dialogue.dataset.ready="1";return;}
-    if(dialogue.dataset.next==="1")next?.(); else dialogue.classList.add("hidden");
-  };
+let scene: Scene = "title";
+let direction: Direction = "down";
+let playerX = 800;
+let playerY = 655;
+let walkClock = 0;
+let moving = false;
+let dialogueTimer: number | undefined;
+let dialogueDone = false;
+let dialogueNext: (() => void) | undefined;
+const keys = new Set<string>();
+
+const heart = { x: 600, y: 485 };
+let hp = 24;
+let battleTurn = 0;
+let battleStarted = false;
+let battlePattern = 0;
+let battleLastSpawn = 0;
+let battleShake = 0;
+const bullets: Array<{x:number;y:number;vx:number;vy:number;r:number;age:number}> = [];
+
+function resizeCanvas(canvas: HTMLCanvasElement, width: number, height: number) {
+  const rect = canvas.getBoundingClientRect();
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const w = Math.max(1, Math.round(rect.width * dpr));
+  const h = Math.max(1, Math.round(rect.height * dpr));
+  if (canvas.width !== w || canvas.height !== h) {
+    canvas.width = w;
+    canvas.height = h;
+  }
+  return { sx: canvas.width / width, sy: canvas.height / height };
 }
 
-function clamp(v:number,a:number,b:number){return Math.max(a,Math.min(b,v));}
-function rounded(c:CanvasRenderingContext2D,x:number,y:number,w:number,h:number,r:number){
-  r=Math.min(r,w/2,h/2);c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath();
+function rounded(c: CanvasRenderingContext2D, x:number, y:number, w:number, h:number, r:number) {
+  r = Math.min(r, w / 2, h / 2);
+  c.beginPath();
+  c.moveTo(x+r,y);
+  c.arcTo(x+w,y,x+w,y+h,r);
+  c.arcTo(x+w,y+h,x,y+h,r);
+  c.arcTo(x,y+h,x,y,r);
+  c.arcTo(x,y,x+w,y,r);
+  c.closePath();
 }
-function poly(c:CanvasRenderingContext2D,p:number[]){c.beginPath();c.moveTo(p[0],p[1]);for(let i=2;i<p.length;i+=2)c.lineTo(p[i],p[i+1]);c.closePath();}
-function roomScale(){
-  const sx=canvas.width/1600,sy=canvas.height/900;
-  return {sx,sy};
-}
-function drawRoom(t:number){
-  resizeCanvas();
-  const {sx,sy}=roomScale(); ctx.setTransform(sx,0,0,sy,0,0);
-  const W=1600,H=900;
-  ctx.clearRect(0,0,W,H);
 
-  const wall=ctx.createLinearGradient(0,0,0,510); wall.addColorStop(0,"#77727d");wall.addColorStop(.72,"#8a8088");wall.addColorStop(1,"#554f58");
-  ctx.fillStyle=wall;ctx.fillRect(0,0,W,510);
-  ctx.fillStyle="#302d34";ctx.fillRect(0,510,W,390);
-  const warm=ctx.createRadialGradient(1080,180,20,1080,180,700);warm.addColorStop(0,"rgba(255,221,186,.18)");warm.addColorStop(1,"rgba(255,221,186,0)");ctx.fillStyle=warm;ctx.fillRect(0,0,W,900);
-  ctx.fillStyle="rgba(255,255,255,.12)";ctx.fillRect(0,507,W,3);
+function clamp(v:number, min:number, max:number) {
+  return Math.max(min, Math.min(max, v));
+}
+
+function go(next: Scene) {
+  Object.values(screens).forEach(screen => screen.classList.add("hidden"));
+  screens[next].classList.remove("hidden");
+  scene = next;
+  if (next === "world") {
+    playerX = 800;
+    playerY = 655;
+    direction = "down";
+    requestAnimationFrame(() => showDialogue("—", "目が覚めた。\n……何かがおかしい。", () =>
+      showDialogue("—", "静かすぎる。\n窓の外から、何も聞こえない。")
+    ));
+  }
+  if (next === "battle") startBattle();
+}
+
+function showDialogue(name:string, text:string, next?:() => void) {
+  const box = $("#dialogue");
+  const speaker = $("#dialogue-speaker");
+  const textNode = $("#dialogue-text");
+  if (dialogueTimer) clearInterval(dialogueTimer);
+  dialogueNext = next;
+  dialogueDone = false;
+  box.classList.remove("hidden");
+  speaker.textContent = name;
+  textNode.textContent = "";
+  let index = 0;
+  dialogueTimer = window.setInterval(() => {
+    index++;
+    textNode.textContent = text.slice(0, index);
+    if (index >= text.length) {
+      if (dialogueTimer) clearInterval(dialogueTimer);
+      dialogueDone = true;
+    }
+  }, 22);
+}
+
+$("#dialogue-next").addEventListener("click", () => {
+  const textNode = $("#dialogue-text");
+  if (!dialogueDone) {
+    if (dialogueTimer) clearInterval(dialogueTimer);
+    dialogueDone = true;
+    return;
+  }
+  $("#dialogue").classList.add("hidden");
+  const next = dialogueNext;
+  dialogueNext = undefined;
+  next?.();
+});
+
+$("#start").addEventListener("click", () => {
+  go("intro");
+  const card = document.querySelector(".intro-card");
+  card?.classList.remove("intro-arrive");
+  requestAnimationFrame(() => card?.classList.add("intro-arrive"));
+});
+
+$("#intro-next").addEventListener("click", () => go("world"));
+
+function setDirection(dx:number, dy:number) {
+  if (Math.abs(dx) > Math.abs(dy)) direction = dx < 0 ? "left" : "right";
+  else if (dy !== 0) direction = dy < 0 ? "up" : "down";
+}
+
+function updateWorld(dt:number) {
+  if (scene !== "world" || !$("#dialogue").classList.contains("hidden")) {
+    moving = false;
+    return;
+  }
+  let dx = 0;
+  let dy = 0;
+  if (keys.has("w") || keys.has("arrowup")) dy -= 1;
+  if (keys.has("s") || keys.has("arrowdown")) dy += 1;
+  if (keys.has("a") || keys.has("arrowleft")) dx -= 1;
+  if (keys.has("d") || keys.has("arrowright")) dx += 1;
+  if (dx === 0 && dy === 0) {
+    moving = false;
+    return;
+  }
+  const length = Math.hypot(dx, dy) || 1;
+  dx /= length; dy /= length;
+  setDirection(dx, dy);
+  const speed = 185;
+  playerX = clamp(playerX + dx * speed * dt, 95, 1505);
+  playerY = clamp(playerY + dy * speed * dt, 405, 805);
+  moving = true;
+  walkClock += dt * 8.2;
+}
+
+function inspectWorld() {
+  if (scene !== "world" || !$("#dialogue").classList.contains("hidden")) return;
+  if (Math.hypot(playerX - 365, playerY - 675) < 150) {
+    showDialogue("—", "机の上に、一枚の紙がある。\n\n「きょうは、まだ来ていない。」");
+  } else if (Math.hypot(playerX - 1260, playerY - 650) < 235) {
+    showDialogue("—", "ベッドには、まだ温度が残っている。\n\n誰かが先に起きたような気がした。");
+  } else if (Math.hypot(playerX - 1110, playerY - 480) < 190) {
+    showDialogue("—", "窓の外を見ても、何も聞こえない。\n車も、鳥も、風も。");
+  } else {
+    showDialogue("—", "……。");
+  }
+}
+
+window.addEventListener("keydown", event => {
+  const key = event.key.toLowerCase();
+  if (scene === "title" && event.key === "Enter") {
+    go("intro");
+    return;
+  }
+  if (scene === "battle") {
+    if (event.key === "Escape") {
+      go("world");
+      return;
+    }
+    keys.add(key);
+    return;
+  }
+  if (scene === "world") {
+    if (["w","a","s","d","arrowup","arrowdown","arrowleft","arrowright"].includes(key)) {
+      event.preventDefault();
+      keys.add(key);
+    }
+    if (event.key === " " || event.key === "Enter") inspectWorld();
+    if (key === "b") go("battle");
+  }
+});
+
+window.addEventListener("keyup", event => keys.delete(event.key.toLowerCase()));
+
+const touch = $("#touch-zone");
+let touchActive = false;
+let touchId = -1;
+let touchX = 0;
+let touchY = 0;
+
+touch.addEventListener("pointerdown", event => {
+  touchActive = true;
+  touchId = event.pointerId;
+  touchX = event.clientX;
+  touchY = event.clientY;
+  touch.setPointerCapture(touchId);
+});
+touch.addEventListener("pointermove", event => {
+  if (!touchActive || event.pointerId !== touchId) return;
+  const dx = event.clientX - touchX;
+  const dy = event.clientY - touchY;
+  const length = Math.hypot(dx, dy);
+  if (length < 6) return;
+  const amount = Math.min(12, length / 9);
+  const nowX = dx / length * amount;
+  const nowY = dy / length * amount;
+  if (Math.abs(nowX) > Math.abs(nowY)) moveTouch(nowX > 0 ? "d" : "a");
+  else moveTouch(nowY > 0 ? "s" : "w");
+  touchX = event.clientX;
+  touchY = event.clientY;
+});
+["pointerup","pointercancel","lostpointercapture"].forEach(type =>
+  touch.addEventListener(type, () => { touchActive = false; touchId = -1; })
+);
+
+function moveTouch(key:string) {
+  if (scene !== "world" || !$("#dialogue").classList.contains("hidden")) return;
+  keys.add(key);
+  setTimeout(() => keys.delete(key), 45);
+}
+
+function drawTitle(now:number) {
+  const scale = resizeCanvas(titleCanvas, 1600, 900);
+  titleCtx.setTransform(scale.sx,0,0,scale.sy,0,0);
+  const c = titleCtx;
+  const g = c.createLinearGradient(0,0,0,900);
+  g.addColorStop(0,"#070a16"); g.addColorStop(.48,"#182442"); g.addColorStop(.78,"#756275"); g.addColorStop(1,"#171923");
+  c.fillStyle=g; c.fillRect(0,0,1600,900);
+
+  const moon = c.createRadialGradient(1220,210,15,1220,210,150);
+  moon.addColorStop(0,"rgba(255,255,255,.95)");
+  moon.addColorStop(.28,"rgba(218,226,255,.75)");
+  moon.addColorStop(1,"rgba(170,185,255,0)");
+  c.fillStyle=moon; c.fillRect(1040,30,360,360);
+
+  for (let i=0;i<90;i++) {
+    const x=(i*193)%1600;
+    const y=(i*83)%560;
+    const pulse=.35+.25*Math.sin(now/900+i);
+    c.fillStyle=`rgba(238,242,255,${pulse})`;
+    c.fillRect(x,y,1.5,1.5);
+  }
+
+  c.fillStyle="#20263a";
+  c.beginPath();
+  c.moveTo(0,600);
+  for(let x=0;x<=1600;x+=80) {
+    const h=80+(x*17%120);
+    c.lineTo(x,600-h);
+    c.lineTo(x+48,600-h);
+  }
+  c.lineTo(1600,900); c.lineTo(0,900); c.closePath(); c.fill();
+
+  c.fillStyle="#0c1019";
+  c.fillRect(0,700,1600,200);
+  for(let x=0;x<1600;x+=115) {
+    c.fillRect(x,650-(x%70),52,250);
+  }
+
+  c.strokeStyle="rgba(220,225,255,.08)";
+  c.lineWidth=2;
+  c.beginPath(); c.moveTo(0,690); c.quadraticCurveTo(600,570,1600,655); c.stroke();
+  c.beginPath(); c.moveTo(0,735); c.quadraticCurveTo(650,600,1600,710); c.stroke();
+
+  const vignette=c.createRadialGradient(800,420,150,800,450,850);
+  vignette.addColorStop(0,"rgba(0,0,0,0)");
+  vignette.addColorStop(1,"rgba(0,0,0,.72)");
+  c.fillStyle=vignette; c.fillRect(0,0,1600,900);
+}
+
+function drawIntro(now:number) {
+  const scale = resizeCanvas(introCanvas,1600,900);
+  introCtx.setTransform(scale.sx,0,0,scale.sy,0,0);
+  const c=introCtx;
+  c.fillStyle="#07080d"; c.fillRect(0,0,1600,900);
+  const glow=c.createRadialGradient(1040,300,20,1040,300,500);
+  glow.addColorStop(0,"rgba(117,101,160,.25)");
+  glow.addColorStop(1,"rgba(0,0,0,0)");
+  c.fillStyle=glow; c.fillRect(0,0,1600,900);
+  c.strokeStyle="rgba(220,215,245,.08)";
+  for(let i=0;i<9;i++){
+    c.beginPath();
+    c.arc(1040,300,70+i*46+Math.sin(now/1600)*5,0,Math.PI*2);
+    c.stroke();
+  }
+  c.fillStyle="rgba(255,255,255,.035)";
+  for(let i=0;i<12;i++) c.fillRect(120+i*130,150+(i%4)*130,1,320);
+}
+
+function drawWorld(now:number) {
+  const scale=resizeCanvas(worldCanvas,1600,900);
+  worldCtx.setTransform(scale.sx,0,0,scale.sy,0,0);
+  const c=worldCtx;
+  c.clearRect(0,0,1600,900);
+
+  const wall=c.createLinearGradient(0,0,0,520);
+  wall.addColorStop(0,"#6c6873"); wall.addColorStop(.65,"#877d86"); wall.addColorStop(1,"#514c55");
+  c.fillStyle=wall; c.fillRect(0,0,1600,520);
+  c.fillStyle="#302d35"; c.fillRect(0,520,1600,380);
+
+  const warm=c.createRadialGradient(1080,180,20,1080,180,650);
+  warm.addColorStop(0,"rgba(255,223,188,.19)"); warm.addColorStop(1,"rgba(255,223,188,0)");
+  c.fillStyle=warm; c.fillRect(0,0,1600,900);
 
   // window
-  const wx=1110,wy=92,ww=390,wh=360;
-  ctx.fillStyle="#26252d";ctx.shadowColor="rgba(0,0,0,.5)";ctx.shadowBlur=35;ctx.fillRect(wx-10,wy-10,ww+20,wh+20);ctx.shadowBlur=0;
-  const sky=ctx.createLinearGradient(0,wy,0,wy+wh);sky.addColorStop(0,"#657b9c");sky.addColorStop(.68,"#bfa5a7");sky.addColorStop(1,"#706c79");ctx.fillStyle=sky;ctx.fillRect(wx,wy,ww,wh);
-  ctx.fillStyle="#2a2b35";
-  const buildings=[[0,245,60,115],[68,190,78,170],[158,250,55,110],[220,165,85,195],[318,225,72,135],[395,178,55,182]];
-  buildings.forEach(([x,y,w,h],i)=>{ctx.fillRect(wx+x,wy+y,w,h);ctx.fillStyle=i%2?"#333540":"#252731";});
-  ctx.fillStyle="#282730";ctx.fillRect(wx+ww/2-2,wy,4,wh);ctx.fillRect(wx,wy+205,ww,4);
-  ctx.fillStyle="rgba(255,255,255,.12)";poly(ctx,[wx+20,wy,wx+130,wy,wx+50,wy+wh,wx-5,wy+wh]);ctx.fill();
-  ctx.strokeStyle="rgba(255,255,255,.18)";ctx.lineWidth=2;ctx.strokeRect(wx,wy,ww,wh);
+  const wx=1080,wy=92,ww=420,wh=350;
+  c.fillStyle="#25242b"; c.shadowColor="rgba(0,0,0,.5)"; c.shadowBlur=34; c.fillRect(wx-10,wy-10,ww+20,wh+20); c.shadowBlur=0;
+  const sky=c.createLinearGradient(0,wy,0,wy+wh);
+  sky.addColorStop(0,"#627a9b"); sky.addColorStop(.64,"#c3a4a6"); sky.addColorStop(1,"#696873");
+  c.fillStyle=sky; c.fillRect(wx,wy,ww,wh);
+  c.fillStyle="#292b34";
+  const buildings=[[0,244,58,106],[70,188,72,162],[155,252,64,98],[236,165,83,185],[332,226,70,124],[411,180,48,170]];
+  buildings.forEach((b,i)=>{c.fillStyle=i%2?"#333641":"#252731";c.fillRect(wx+b[0],wy+b[1],b[2],b[3]);});
+  c.fillStyle="#292832"; c.fillRect(wx+ww/2-2,wy,4,wh); c.fillRect(wx,wy+205,ww,4);
+  c.fillStyle="rgba(255,255,255,.12)";
+  c.beginPath(); c.moveTo(wx+20,wy); c.lineTo(wx+130,wy); c.lineTo(wx+45,wy+wh); c.lineTo(wx-5,wy+wh); c.closePath(); c.fill();
+  c.strokeStyle="rgba(255,255,255,.16)"; c.lineWidth=2; c.strokeRect(wx,wy,ww,wh);
 
-  // wall art
-  ctx.fillStyle="#3b373e";ctx.fillRect(760,145,190,170);ctx.save();ctx.translate(855,230);ctx.rotate(-.035);
-  const art=ctx.createLinearGradient(-85,-75,85,75);art.addColorStop(0,"#c5b29f");art.addColorStop(.55,"#74778a");art.addColorStop(1,"#303441");ctx.fillStyle=art;ctx.fillRect(-82,-72,164,144);
-  ctx.strokeStyle="#211f25";ctx.lineWidth=8;ctx.strokeRect(-82,-72,164,144);ctx.restore();
+  // art
+  c.fillStyle="#3b373f"; c.fillRect(740,145,200,175);
+  c.save(); c.translate(840,232); c.rotate(-.035);
+  const art=c.createLinearGradient(-85,-75,85,75);
+  art.addColorStop(0,"#c7b6a4"); art.addColorStop(.52,"#74778b"); art.addColorStop(1,"#303441");
+  c.fillStyle=art; c.fillRect(-82,-72,164,144); c.strokeStyle="#211f25"; c.lineWidth=8; c.strokeRect(-82,-72,164,144); c.restore();
 
-  // ceiling light
-  ctx.fillStyle="rgba(255,228,188,.28)";ctx.beginPath();ctx.ellipse(900,70,90,25,0,0,Math.PI*2);ctx.fill();
-  ctx.fillStyle="#e7d4b6";ctx.beginPath();ctx.ellipse(900,66,62,12,0,0,Math.PI*2);ctx.fill();
-
-  // lamp
-  ctx.fillStyle="#332d30";ctx.fillRect(360,90,6,230);
-  poly(ctx,[330,320,396,320,382,270,344,270]);ctx.fillStyle="#ad8d78";ctx.fill();
-  const lampGlow=ctx.createRadialGradient(363,320,5,363,320,170);lampGlow.addColorStop(0,"rgba(255,210,160,.24)");lampGlow.addColorStop(1,"rgba(255,210,160,0)");ctx.fillStyle=lampGlow;ctx.fillRect(180,180,370,300);
+  // ceiling lamp
+  c.fillStyle="rgba(255,228,188,.2)"; c.beginPath(); c.ellipse(850,65,100,25,0,0,Math.PI*2); c.fill();
+  c.fillStyle="#ead6b8"; c.beginPath(); c.ellipse(850,62,64,12,0,0,Math.PI*2); c.fill();
 
   // desk
-  const dx=170,dy=570,dw=450;
-  ctx.fillStyle="#3a2f31";ctx.fillRect(dx+35,dy+80,25,245);ctx.fillRect(dx+dw-60,dy+80,25,245);
-  ctx.fillStyle="#4b3a38";ctx.fillRect(dx+45,dy+95,dw-90,145);ctx.fillStyle="#624a42";ctx.fillRect(dx,dy,dw,42);ctx.fillStyle="#8a6858";ctx.fillRect(dx+8,dy+8,dw-16,12);
-  ctx.fillStyle="#30272a";rounded(ctx,dx+65,dy+65,dw-130,115,6);ctx.fill();ctx.strokeStyle="#71564d";ctx.stroke();
-  ctx.fillStyle="#a99a8c";ctx.fillRect(dx+105,dy+82,180,55);ctx.fillStyle="#25242a";ctx.fillRect(dx+325,dy+86,54,48);
-  ctx.fillStyle="#d9c9b6";ctx.fillRect(dx+145,dy+78,100,64);ctx.strokeStyle="#80766e";ctx.strokeRect(dx+145,dy+78,100,64);
-  ctx.fillStyle="#5a4a45";ctx.fillRect(dx+165,dy+94,55,3);ctx.fillRect(dx+165,dy+106,40,3);
+  const dx=150,dy=575,dw=470;
+  c.fillStyle="#3a2e30"; c.fillRect(dx+38,dy+40,25,250); c.fillRect(dx+dw-63,dy+40,25,250);
+  c.fillStyle="#634a42"; rounded(c,dx,dy,dw,48,3); c.fill();
+  c.fillStyle="#8b6756"; c.fillRect(dx+8,dy+8,dw-16,9);
+  c.fillStyle="#463638"; rounded(c,dx+52,dy+65,dw-104,135,6); c.fill();
+  c.fillStyle="#a99a8c"; c.fillRect(dx+94,dy+82,190,58);
+  c.fillStyle="#25242a"; c.fillRect(dx+330,dy+86,55,48);
+  c.fillStyle="#d9c9b6"; c.fillRect(dx+135,dy+78,100,64); c.strokeStyle="#80766e"; c.strokeRect(dx+135,dy+78,100,64);
+  c.fillStyle="#5a4a45"; c.fillRect(dx+155,dy+94,55,3); c.fillRect(dx+155,dy+107,40,3);
 
   // bed
-  const bx=1010,by=545,bw=500,bh=230;
-  ctx.fillStyle="#403a42";rounded(ctx,bx,by,bw,65,10);ctx.fill();ctx.fillStyle="#615b65";ctx.fillRect(bx+10,by+10,bw-20,40);
-  const blanket=ctx.createLinearGradient(bx,by+55,bx+bw,by+bh);blanket.addColorStop(0,"#e1d9de");blanket.addColorStop(.55,"#b5adb5");blanket.addColorStop(1,"#817a84");
-  ctx.fillStyle=blanket;rounded(ctx,bx+8,by+50,bw-16,bh-50,9);ctx.fill();ctx.strokeStyle="#4b4650";ctx.lineWidth=6;ctx.stroke();
-  ctx.fillStyle="#eee9e9";rounded(ctx,bx+38,by+73,145,70,12);ctx.fill();ctx.fillStyle="rgba(110,100,110,.18)";ctx.fillRect(bx+40,by+130,140,8);
+  const bx=1000,by=545,bw=505,bh=235;
+  c.fillStyle="#514b54"; rounded(c,bx,by,bw,64,8); c.fill();
+  c.fillStyle="#dcd5da"; rounded(c,bx+10,by+52,bw-20,bh-52,8); c.fill();
+  const blanket=c.createLinearGradient(bx,by+60,bx+bw,by+bh);
+  blanket.addColorStop(0,"#e3dce1"); blanket.addColorStop(.55,"#b5adb5"); blanket.addColorStop(1,"#817a84");
+  c.fillStyle=blanket; rounded(c,bx+8,by+56,bw-16,bh-56,8); c.fill();
+  c.strokeStyle="#4c4750"; c.lineWidth=5; c.stroke();
+  c.fillStyle="#f0ebeb"; rounded(c,bx+38,by+76,150,72,12); c.fill();
 
-  // floor boards / glow
-  const fg=ctx.createRadialGradient(800,515,30,800,515,720);fg.addColorStop(0,"rgba(255,215,178,.13)");fg.addColorStop(1,"rgba(255,215,178,0)");ctx.fillStyle=fg;ctx.fillRect(0,510,W,390);
-  ctx.strokeStyle="rgba(217,200,181,.09)";ctx.lineWidth=2;for(let x=0;x<W;x+=150){ctx.beginPath();ctx.moveTo(x,510);ctx.lineTo(x+70,900);ctx.stroke();}
+  // floor lines
+  c.strokeStyle="rgba(218,202,183,.09)"; c.lineWidth=2;
+  for(let x=0;x<1600;x+=150){c.beginPath();c.moveTo(x,520);c.lineTo(x+70,900);c.stroke();}
 
-  // paper interaction glow
-  const pulse=.55+.45*Math.sin(t/700);ctx.fillStyle="rgba(255,236,190,"+(0.08*pulse)+")";ctx.beginPath();ctx.arc(dx+195,dy+110,38,0,Math.PI*2);ctx.fill();
-  ctx.fillStyle="#d9c9b6";ctx.fillRect(dx+145,dy+78,100,64);ctx.strokeStyle="#80766e";ctx.strokeRect(dx+145,dy+78,100,64);
+  // interaction glow
+  const pulse=.55+.45*Math.sin(now/700);
+  c.fillStyle=`rgba(255,235,190,${.07*pulse})`; c.beginPath(); c.arc(370,675,42,0,Math.PI*2); c.fill();
 
-  drawHero(t,playerX,playerY);
-  ctx.setTransform(1,0,0,1,0,0);
+  drawPlayer(c,now);
 }
-function drawHero(t:number,x:number,y:number){
-  // Procedural sprite sheet: four facing directions, idle + two walk poses.
-  // The sprite is drawn at a stable world scale so animation never changes collision size.
-  const c=ctx;
-  const dir=(window as any).__heroDir||"down";
-  const walking=moving&&t-lastMoveTime<220;
-  const phase=walking?Math.floor((walkTime%(Math.PI*2))/(Math.PI*2/4)):0;
-  const bob=walking?[0,-1.5,0,1.5][phase]:Math.sin(t/900)*.7;
-  const step=walking?Math.sin(walkTime)*7:0;
-  const sway=walking?Math.sin(walkTime)*1.6:0;
 
-  c.save();
-  c.translate(x,y+bob);
-  c.scale(1.0,1.0);
+function drawPlayer(c:CanvasRenderingContext2D, now:number) {
+  const movingFrame=moving ? Math.sin(walkClock)*1 : 0;
+  const step=moving ? Math.sin(walkClock)*6 : 0;
+  c.save(); c.translate(playerX,playerY+movingFrame);
+  c.fillStyle="rgba(0,0,0,.38)"; c.beginPath(); c.ellipse(0,42,38,10,0,0,Math.PI*2); c.fill();
 
-  // Ground shadow
-  c.fillStyle="rgba(0,0,0,.38)";
-  c.beginPath();c.ellipse(0,45,52,12,0,0,Math.PI*2);c.fill();
-
-  // Back-facing hair silhouette
-  if(dir==="up"){
-    c.fillStyle="#12131b";
-    rounded(c,-42,-170,84,92,28);c.fill();
-    c.fillStyle="#252633";
-    rounded(c,-33,-162,66,68,22);c.fill();
-    drawBody(c,step,sway,true);
-    c.fillStyle="#10121a";rounded(c,-25,-113,50,70,18);c.fill();
-    drawBackHair(c);
-    drawShoes(c,step);
-    c.restore();return;
+  if(direction==="up"){
+    c.fillStyle="#161720"; rounded(c,-32,-134,64,72,22); c.fill();
+    c.fillStyle="#2a2a38"; rounded(c,-25,-126,50,54,18); c.fill();
+    c.fillStyle="#33425f"; rounded(c,-30,-62,60,68,14); c.fill();
+    drawLegs(c,step);
+    c.restore(); return;
   }
 
-  drawShoes(c,step);
-  drawBody(c,step,sway,false);
+  drawLegs(c,step);
+  c.fillStyle="#3d4d69"; rounded(c,-30,-65,60,70,14); c.fill();
+  c.fillStyle="#657794"; rounded(c,-22,-59,44,11,5); c.fill();
+  c.fillStyle="#161c2a"; rounded(c,-38,-57,12,48,6); c.fill(); rounded(c,26,-57,12,48,6); c.fill();
+  c.fillStyle="#d7b6ad"; c.beginPath(); c.arc(-32,-7,6,0,Math.PI*2); c.arc(32,-7,6,0,Math.PI*2); c.fill();
 
-  // arms
-  c.save();
-  c.translate(-42,-66);c.rotate(-.035+step*.008);
-  const armL=c.createLinearGradient(0,0,0,58);armL.addColorStop(0,"#536682");armL.addColorStop(1,"#202a3d");
-  c.fillStyle=armL;rounded(c,-8,0,16,58,8);c.fill();
-  c.fillStyle="#e2c0b4";c.beginPath();c.arc(0,59,8,0,Math.PI*2);c.fill();c.restore();
-  c.save();
-  c.translate(42,-66);c.rotate(.035-step*.008);
-  c.fillStyle="#3d4d68";rounded(c,-8,0,16,58,8);c.fill();
-  c.fillStyle="#d8b7ad";c.beginPath();c.arc(0,59,8,0,Math.PI*2);c.fill();c.restore();
-
-  // torso
-  drawBody(c,step,sway,false);
-
-  // head
-  const skin=c.createRadialGradient(-12,-142,4,10,-119,52);
-  skin.addColorStop(0,"#f4d9cc");skin.addColorStop(.72,"#d1aaa0");skin.addColorStop(1,"#a97d7d");
-  c.fillStyle=skin;c.beginPath();c.ellipse(0,-128,41,47,0,0,Math.PI*2);c.fill();
-
-  // neck
-  c.fillStyle="#c2938c";rounded(c,-13,-94,26,18,7);c.fill();
-
-  // hair mass
+  const skin=c.createRadialGradient(-10,-112,4,10,-94,40);
+  skin.addColorStop(0,"#f2d8cc"); skin.addColorStop(.7,"#d0aaa1"); skin.addColorStop(1,"#a47b7b");
+  c.fillStyle=skin; c.beginPath(); c.ellipse(0,-99,31,36,0,0,Math.PI*2); c.fill();
   c.fillStyle="#171821";
   c.beginPath();
-  c.moveTo(-43,-132);c.quadraticCurveTo(-43,-179,-5,-184);
-  c.quadraticCurveTo(35,-186,45,-143);
-  c.quadraticCurveTo(42,-127,31,-115);
-  c.quadraticCurveTo(25,-144,11,-151);
-  c.quadraticCurveTo(-5,-136,-19,-133);
-  c.quadraticCurveTo(-32,-128,-43,-132);c.fill();
-  // individual fringe locks
+  c.moveTo(-33,-104); c.quadraticCurveTo(-35,-143,-3,-147);
+  c.quadraticCurveTo(30,-148,35,-113);
+  c.quadraticCurveTo(27,-126,13,-130);
+  c.quadraticCurveTo(1,-115,-12,-112);
+  c.quadraticCurveTo(-24,-108,-33,-104); c.fill();
   c.fillStyle="#282936";
-  poly(c,[-41,-139,-22,-165,-11,-148,-19,-132]);c.fill();
-  poly(c,[-21,-145,-5,-169,5,-151,-3,-130]);c.fill();
-  poly(c,[0,-149,17,-168,25,-148,16,-128]);c.fill();
-  poly(c,[18,-146,34,-163,43,-140,30,-119]);c.fill();
+  c.beginPath(); c.moveTo(-30,-111); c.lineTo(-17,-135); c.lineTo(-9,-117); c.closePath(); c.fill();
+  c.beginPath(); c.moveTo(-10,-119); c.lineTo(5,-140); c.lineTo(10,-116); c.closePath(); c.fill();
+  c.beginPath(); c.moveTo(8,-119); c.lineTo(25,-137); c.lineTo(31,-110); c.closePath(); c.fill();
 
-  // face
-  c.fillStyle="#191923";
-  if(dir==="left"){
-    c.beginPath();c.ellipse(-13,-125,4,6,0,0,Math.PI*2);c.fill();
-  }else if(dir==="right"){
-    c.beginPath();c.ellipse(13,-125,4,6,0,0,Math.PI*2);c.fill();
-  }else{
-    c.beginPath();c.ellipse(-15,-124,4,6,0,0,Math.PI*2);c.ellipse(15,-124,4,6,0,0,Math.PI*2);c.fill();
-  }
+  c.fillStyle="#171721";
+  if(direction==="left"){c.beginPath();c.ellipse(-12,-98,3.5,5,0,0,Math.PI*2);c.fill();}
+  else if(direction==="right"){c.beginPath();c.ellipse(12,-98,3.5,5,0,0,Math.PI*2);c.fill();}
+  else {c.beginPath();c.ellipse(-12,-98,3.5,5,0,0,Math.PI*2);c.ellipse(12,-98,3.5,5,0,0,Math.PI*2);c.fill();}
   c.fillStyle="rgba(255,255,255,.75)";
-  if(dir==="left"){c.beginPath();c.arc(-14,-126,1.4,0,Math.PI*2);c.fill();}
-  else if(dir==="right"){c.beginPath();c.arc(12,-126,1.4,0,Math.PI*2);c.fill();}
-  else{c.beginPath();c.arc(-16,-126,1.4,0,Math.PI*2);c.arc(14,-126,1.4,0,Math.PI*2);c.fill();}
-  c.strokeStyle="rgba(92,54,60,.65)";c.lineWidth=2;c.beginPath();c.arc(0,-111,9,.15,Math.PI-.15);c.stroke();
-
-  // clothing highlights and collar
-  c.fillStyle="#8a9ab1";poly(c,[-17,-90,0,-76,17,-90,11,-66,-11,-66]);c.fill();
-  c.fillStyle="rgba(225,235,255,.2)";rounded(c,-30,-82,5,43,3);c.fill();
-
-  if(dir==="left"||dir==="right"){
-    c.globalAlpha=.16;c.fillStyle="#fff";c.fillRect(dir==="left"?-37:32,-80,4,45);c.globalAlpha=1;
-  }
+  if(direction==="left"){c.beginPath();c.arc(-13,-99,1,0,Math.PI*2);c.fill();}
+  else if(direction==="right"){c.beginPath();c.arc(11,-99,1,0,Math.PI*2);c.fill();}
+  else {c.beginPath();c.arc(-13,-99,1,0,Math.PI*2);c.arc(11,-99,1,0,Math.PI*2);c.fill();}
+  c.fillStyle="#9aa9c2"; c.beginPath(); c.moveTo(-14,-67); c.lineTo(0,-55); c.lineTo(14,-67); c.lineTo(8,-45); c.lineTo(-8,-45); c.closePath(); c.fill();
   c.restore();
 }
 
-function drawShoes(c:CanvasRenderingContext2D,step:number){
+function drawLegs(c:CanvasRenderingContext2D, step:number) {
   c.save();
-  c.translate(-18+step*.55,6);c.rotate(step*.008);
-  c.fillStyle="#242a38";rounded(c,-12,0,24,65,8);c.fillStyle="#080b12";rounded(c,-16,56,30,13,6);c.fill();
-  c.fillStyle="rgba(255,255,255,.14)";rounded(c,-9,7,15,3,2);c.fill();c.restore();
+  c.translate(-13+step*.4,0); c.fillStyle="#202633"; rounded(c,-9,-2,18,45,6); c.fillStyle="#080b12"; rounded(c,-12,36,24,10,5); c.fill(); c.restore();
   c.save();
-  c.translate(18-step*.55,6);c.rotate(-step*.008);
-  c.fillStyle="#202633";rounded(c,-12,0,24,65,8);c.fillStyle="#080b12";rounded(c,-15,56,30,13,6);c.fill();
-  c.fillStyle="rgba(255,255,255,.14)";rounded(c,-9,7,15,3,2);c.fill();c.restore();
+  c.translate(13-step*.4,0); c.fillStyle="#202633"; rounded(c,-9,-2,18,45,6); c.fillStyle="#080b12"; rounded(c,-12,36,24,10,5); c.fill(); c.restore();
 }
 
-function drawBody(c:CanvasRenderingContext2D,step:number,sway:number,back:boolean){
-  c.save();c.translate(sway,0);
-  const body=c.createLinearGradient(-42,-96,42,-10);
-  body.addColorStop(0,"#657794");body.addColorStop(.45,"#3d4d69");body.addColorStop(1,"#151e30");
-  c.fillStyle=body;rounded(c,-42,-96,84,92,17);c.fill();
-  c.fillStyle="#27344b";rounded(c,-34,-84,68,15,7);c.fill();
-  c.fillStyle="rgba(220,230,250,.18)";rounded(c,-28,-79,56,4,2);c.fill();
-  c.fillStyle="#121927";rounded(c,-50,-82,16,62,8);c.fill();rounded(c,34,-82,16,62,8);c.fill();
-  c.fillStyle="#aebbd0";poly(c,[-18,-91,0,-76,18,-91,10,-63,-10,-63]);c.fill();
+function startBattle() {
+  battleStarted=true; battleTurn=0; battlePattern=0; hp=24; bullets.length=0;
+  heart.x=600; heart.y=485; battleLastSpawn=performance.now(); battleShake=0;
+  $("#hp").textContent="24 / 24";
+  $("#battle-message").textContent="それは、こちらを見ている。";
+}
+
+function spawnPattern(now:number) {
+  if (now-battleLastSpawn<430) return;
+  battleLastSpawn=now;
+  battlePattern++;
+  const phase=battlePattern%4;
+  if(phase===0){
+    for(let i=0;i<5;i++) bullets.push({x:425+i*82,y:285,vx:0,vy:1.8+i*.12,r:7,age:0});
+  } else if(phase===1){
+    for(let i=0;i<4;i++) bullets.push({x:395,y:325+i*70,vx:1.9+i*.08,vy:0,r:7,age:0});
+  } else if(phase===2){
+    for(let i=0;i<7;i++) {
+      const x=430+i*57;
+      bullets.push({x,y:285,vx:(600-x)*.004,vy:1.9,r:6,age:0});
+    }
+  } else {
+    const targetX=heart.x;
+    bullets.push({x:790,y:560,vx:(targetX-790)*.012,vy:(heart.y-560)*.012,r:9,age:0});
+    bullets.push({x:410,y:290,vx:(targetX-410)*.012,vy:(heart.y-290)*.012,r:9,age:0});
+  }
+}
+
+function drawBattle(now:number, dt:number) {
+  const scale=resizeCanvas(battleCanvas,1200,700);
+  battleCtx.setTransform(scale.sx,0,0,scale.sy,0,0);
+  const c=battleCtx;
+  c.clearRect(0,0,1200,700);
+
+  const bg=c.createRadialGradient(600,210,30,600,310,560);
+  bg.addColorStop(0,"#27233b"); bg.addColorStop(.45,"#11111d"); bg.addColorStop(1,"#05060a");
+  c.fillStyle=bg;c.fillRect(0,0,1200,700);
+
+  for(let i=0;i<70;i++){
+    const x=(i*179)%1200, y=(i*71)%260;
+    c.fillStyle=i%5===0?"rgba(226,218,255,.42)":"rgba(255,255,255,.12)";
+    c.fillRect(x,y,1.5,1.5);
+  }
+
+  // enemy silhouette
+  const float=Math.sin(now/650)*6;
+  c.save();c.translate(600,145+float);
+  const aura=c.createRadialGradient(0,45,20,0,45,170);
+  aura.addColorStop(0,"rgba(196,180,255,.18)"); aura.addColorStop(1,"rgba(196,180,255,0)");
+  c.fillStyle=aura;c.beginPath();c.arc(0,45,170,0,Math.PI*2);c.fill();
+  c.fillStyle="#d8d1dc";
+  c.beginPath();c.moveTo(0,-58);c.lineTo(54,-30);c.lineTo(74,28);c.lineTo(45,88);c.lineTo(-45,88);c.lineTo(-74,28);c.lineTo(-54,-30);c.closePath();c.fill();
+  c.fillStyle="#171522";c.beginPath();c.ellipse(-24,25,8,17,0,0,Math.PI*2);c.ellipse(24,25,8,17,0,0,Math.PI*2);c.fill();
+  c.fillStyle="rgba(255,255,255,.9)";c.beginPath();c.arc(-26,20,2,0,Math.PI*2);c.arc(22,20,2,0,Math.PI*2);c.fill();
   c.restore();
-}
-function drawBackHair(c:CanvasRenderingContext2D){
-  c.fillStyle="#171821";c.beginPath();
-  c.moveTo(-43,-143);c.quadraticCurveTo(-40,-184,0,-186);
-  c.quadraticCurveTo(40,-184,43,-143);c.lineTo(32,-108);
-  c.quadraticCurveTo(22,-125,12,-134);c.lineTo(0,-115);c.lineTo(-12,-134);
-  c.quadraticCurveTo(-26,-122,-34,-108);c.closePath();c.fill();
-}
-function setHeroDir(dx:number,dy:number){
-  if(Math.abs(dx)>Math.abs(dy)) (window as any).__heroDir=dx<0?"left":"right";
-  else if(Math.abs(dy)>0) (window as any).__heroDir=dy<0?"up":"down";
-}
-function move(dx:number,dy:number){
-  setHeroDir(dx,dy);
-  if(scene!=="world"||!dialogue.classList.contains("hidden"))return;
-  playerX=clamp(playerX+dx,70,1530);playerY=clamp(playerY+dy,400,800);
-  moving=true;lastMoveTime=performance.now();walkTime+=Math.PI/2;lastMoveTime=performance.now();
-  clearTimeout((move as any).timer);(move as any).timer=setTimeout(()=>moving=false,180);
-}
-function inspect(){
-  if(scene!=="world")return;
-  if(Math.hypot(playerX-365,playerY-690)<150)show("—","紙には、見覚えのない文字が一行だけ書かれている。\\n「きょうは、まだ来ていない。」");
-  else if(Math.hypot(playerX-1260,playerY-650)<240)show("—","ベッドには、まだ温度が残っている。\\n誰かが先に起きたような気がした。");
-  else show("—","……。");
-}
-window.addEventListener("keydown",e=>{
-  if(scene==="title"&&e.key==="Enter")start();
-  if(scene==="battle"){battleKeys.add(e.key.toLowerCase());if(e.key==="Escape")go("world");return;}
-  if(scene==="world"){
-    const s=5.2;
-    if(e.key==="w"||e.key==="W"||e.key==="ArrowUp")move(0,-s);
-    if(e.key==="s"||e.key==="S"||e.key==="ArrowDown")move(0,s);
-    if(e.key==="a"||e.key==="A"||e.key==="ArrowLeft")move(-s,0);
-    if(e.key==="d"||e.key==="D"||e.key==="ArrowRight")move(s,0);
-    if(e.key===" "||e.key==="Enter")inspect();
-    if(e.key==="b"||e.key==="B")go("battle");
-  }
-});
-window.addEventListener("keyup",e=>battleKeys.delete(e.key.toLowerCase()));
-canvas.addEventListener("click",e=>{
-  if(scene!=="world")return;
-  const r=canvas.getBoundingClientRect(),sx=1600/r.width,sy=900/r.height;
-  const x=(e.clientX-r.left)*sx,y=(e.clientY-r.top)*sy;
-  if(Math.hypot(x-365,y-690)<170)inspect(); else if(Math.hypot(x-1260,y-650)<260)inspect();
-});
 
-const touch=$("#touch-zone");let down=false,px=0,py=0,pid=-1,last=0;
-touch.onpointerdown=e=>{down=true;pid=e.pointerId;px=e.clientX;py=e.clientY;last=performance.now();touch.setPointerCapture(pid)};
-touch.onpointermove=e=>{
-  if(!down||e.pointerId!==pid)return;const now=performance.now();if(now-last<35)return;
-  const dx=e.clientX-px,dy=e.clientY-py,len=Math.hypot(dx,dy);if(len<4)return;
-  const s=Math.min(9,len/18);move(dx/len*s,dy/len*s);px=e.clientX;py=e.clientY;last=now;
-};
-["pointerup","pointercancel","lostpointercapture"].forEach(x=>touch.addEventListener(x,()=>{down=false;pid=-1}));
+  // arena
+  c.strokeStyle="rgba(235,231,244,.86)";c.lineWidth=3;rounded(c,390,270,420,310,4);c.stroke();
+  c.strokeStyle="rgba(255,255,255,.08)";c.lineWidth=1;rounded(c,400,280,400,290,2);c.stroke();
 
+  spawnPattern(now);
+  const speed=270;
+  if(keys.has("arrowleft")||keys.has("a")) heart.x-=speed*dt;
+  if(keys.has("arrowright")||keys.has("d")) heart.x+=speed*dt;
+  if(keys.has("arrowup")||keys.has("w")) heart.y-=speed*dt;
+  if(keys.has("arrowdown")||keys.has("s")) heart.y+=speed*dt;
+  heart.x=clamp(heart.x,405,795); heart.y=clamp(heart.y,285,565);
 
-function battleResize(){
-  const r=battleCanvas.getBoundingClientRect();
-  const dpr=Math.min(devicePixelRatio||1,2);
-  battleCanvas.width=Math.max(1,Math.round(r.width*dpr));
-  battleCanvas.height=Math.max(1,Math.round(r.height*dpr));
-}
-window.addEventListener("resize",battleResize);
-
-function spawnBullet(){
-  const side=Math.floor(Math.random()*4);
-  const w=1200,h=700;
-  let x=600,y=350,vx=0,vy=0;
-  if(side===0){x=80;y=140+Math.random()*420;vx=2.2;vy=(350-y)*.008;}
-  if(side===1){x=1120;y=140+Math.random()*420;vx=-2.2;vy=(350-y)*.008;}
-  if(side===2){x=180+Math.random()*840;y=110;vy=2.2;vx=(600-x)*.006;}
-  if(side===3){x=180+Math.random()*840;y=590;vy=-2.2;vx=(600-x)*.006;}
-  battleBullets.push({x,y,vx,vy,r:7,life:0,kind:Math.floor(Math.random()*3)});
-}
-function drawBattle(now:number){
-  battleResize();
-  const sx=battleCanvas.width/1200,sy=battleCanvas.height/700;
-  battleCtx.setTransform(sx,0,0,sy,0,0);
-  const c=battleCtx,w=1200,h=700;
-  c.clearRect(0,0,w,h);
-  if(now-battleLast>520){spawnBullet();battleLast=now;}
-  const dt=Math.min(2,(now-(battleLast-16))/16);
-  const speed=5.5;
-  if(battleKeys.has("arrowleft")||battleKeys.has("a"))battleHeartX-=speed*dt;
-  if(battleKeys.has("arrowright")||battleKeys.has("d"))battleHeartX+=speed*dt;
-  if(battleKeys.has("arrowup")||battleKeys.has("w"))battleHeartY-=speed*dt;
-  if(battleKeys.has("arrowdown")||battleKeys.has("s"))battleHeartY+=speed*dt;
-  battleHeartX=clamp(battleHeartX,420,780);battleHeartY=clamp(battleHeartY,300,560);
-
-  c.fillStyle="rgba(8,9,14,.96)";c.fillRect(0,0,w,h);
-  const glow=c.createRadialGradient(600,300,30,600,300,420);
-  glow.addColorStop(0,"rgba(155,139,220,.13)");glow.addColorStop(1,"rgba(0,0,0,0)");
-  c.fillStyle=glow;c.fillRect(0,0,w,h);
-
-  // arena frame
-  c.strokeStyle="rgba(235,231,244,.72)";c.lineWidth=3;
-  rounded(c,390,270,420,310,4);c.stroke();
-  c.strokeStyle="rgba(255,255,255,.08)";c.lineWidth=1;
-  rounded(c,401,281,398,288,2);c.stroke();
-
-  // drifting particles
-  for(let i=0;i<34;i++){
-    const px=(i*137+now*.012*(i%3+1))%1200,py=(i*71)%250;
-    c.fillStyle=i%4===0?"rgba(226,216,255,.45)":"rgba(255,255,255,.12)";
-    c.fillRect(px,py,1.5,1.5);
-  }
-
-  // bullets
-  for(let i=battleBullets.length-1;i>=0;i--){
-    const b=battleBullets[i];b.x+=b.vx*dt;b.y+=b.vy*dt;b.life+=dt;
-    const grad=c.createRadialGradient(b.x,b.y,1,b.x,b.y,18);
-    grad.addColorStop(0,"rgba(255,244,255,.95)");grad.addColorStop(.25,"rgba(199,177,255,.75)");grad.addColorStop(1,"rgba(150,120,255,0)");
-    c.fillStyle=grad;c.beginPath();c.arc(b.x,b.y,18,0,Math.PI*2);c.fill();
+  for(let i=bullets.length-1;i>=0;i--){
+    const b=bullets[i]; b.x+=b.vx*dt*60; b.y+=b.vy*dt*60; b.age+=dt;
+    const glow=c.createRadialGradient(b.x,b.y,1,b.x,b.y,20);
+    glow.addColorStop(0,"rgba(255,244,255,.95)");glow.addColorStop(.3,"rgba(200,180,255,.75)");glow.addColorStop(1,"rgba(140,110,255,0)");
+    c.fillStyle=glow;c.beginPath();c.arc(b.x,b.y,20,0,Math.PI*2);c.fill();
     c.fillStyle="#eee8ff";c.beginPath();c.arc(b.x,b.y,b.r,0,Math.PI*2);c.fill();
-    if(b.x<300||b.x>900||b.y<180||b.y>620){battleBullets.splice(i,1);continue;}
-    if(Math.hypot(b.x-battleHeartX,b.y-battleHeartY)<b.r+10){
-      hp=Math.max(0,hp-1);$("#hp").textContent=hp+" / 24";battleMessage("何かが、心臓の近くをかすめた。");battleBullets.splice(i,1);
-      if(hp===0){hp=24;$("#hp").textContent="24 / 24";battleMessage("目を閉じる。\nそして、また立ち上がる。");}
+    if(b.x<350||b.x>850||b.y<230||b.y>610){bullets.splice(i,1);continue;}
+    if(Math.hypot(b.x-heart.x,b.y-heart.y)<b.r+9){
+      bullets.splice(i,1);hp=Math.max(0,hp-1);battleShake=8;
+      $("#hp").textContent=`${hp} / 24`;
+      $("#battle-message").textContent="何かが、心の近くをかすめた。";
+      if(hp===0){hp=24;$("#hp").textContent="24 / 24";$("#battle-message").textContent="……まだ、終われない。";}
     }
   }
 
-  // heart
-  c.save();c.translate(battleHeartX,battleHeartY);
-  const hg=c.createRadialGradient(0,0,2,0,0,35);hg.addColorStop(0,"rgba(255,105,135,.5)");hg.addColorStop(1,"rgba(255,70,110,0)");
+  c.save();c.translate(heart.x,heart.y);c.rotate(Math.PI/4);
+  const hg=c.createRadialGradient(0,0,2,0,0,35);
+  hg.addColorStop(0,"rgba(255,100,130,.6)");hg.addColorStop(1,"rgba(255,60,100,0)");
   c.fillStyle=hg;c.beginPath();c.arc(0,0,35,0,Math.PI*2);c.fill();
-  c.rotate(Math.PI/4);c.fillStyle="#ff5c79";c.shadowColor="#ff4568";c.shadowBlur=18;c.fillRect(-8,-8,16,16);
-  c.restore();
-  c.setTransform(1,0,0,1,0,0);
+  c.shadowColor="#ff4669";c.shadowBlur=16;c.fillStyle="#ff5d79";c.fillRect(-8,-8,16,16);c.restore();
+
+  if(battleShake>0) battleShake=Math.max(0,battleShake-dt*35);
 }
 
-function battleMessage(text:string){$("#battle-message").textContent=text;}
-document.querySelectorAll<HTMLButtonElement>(".commands button").forEach(b=>b.onclick=()=>{
-  const cmd=b.dataset.cmd;
-  if(cmd==="fight"){battleTurn++;battleMessage(battleTurn===1?"刃が、影の輪郭をかすめた。":"それは笑った。ダメージは、ない。");}
-  if(cmd==="talk")battleMessage("「……音を、返して。」\\n影は少しだけ近づいた。");
-  if(cmd==="item")battleMessage("ポケットの中には、まだ何もない。");
-  if(cmd==="mercy")battleMessage("まだ、その時じゃない。");
-  if(battleTurn>0&&cmd==="talk")setTimeout(()=>go("world"),850);
+function handleCommand(command: Command) {
+  if(command==="fight"){
+    battleTurn++;
+    $("#battle-message").textContent = battleTurn===1 ? "刃が、影の輪郭をかすめた。\nそれは怒らなかった。" : "それは笑った。\n「きみは、音を知らない。」";
+    return;
+  }
+  if(command==="talk"){
+    $("#battle-message").textContent="「……音を、返して。」\n影が、ほんの少し近づいた。";
+    if(battleTurn>0) setTimeout(()=>go("world"),900);
+    return;
+  }
+  if(command==="item"){
+    $("#battle-message").textContent="ポケットの中には、何もない。";
+    return;
+  }
+  $("#battle-message").textContent="まだ、その時じゃない。";
+}
+
+document.querySelectorAll<HTMLButtonElement>(".commands button").forEach(button => {
+  button.addEventListener("click", () => handleCommand(button.dataset.cmd as Command));
 });
 
-let lastFrame=performance.now();
-function loop(now:number){
-  lastFrame=now;
-  if(scene==="world"){drawRoom(now);walkTime+=.045;$("#time").textContent="06:"+String(42+Math.floor(now/10000)%18).padStart(2,"0");}
-  if(scene==="battle"&&battleStarted) drawBattle(now);
+let previous=performance.now();
+function loop(now:number) {
+  const dt=Math.min(.033,(now-previous)/1000); previous=now;
+  if(scene==="title") drawTitle(now);
+  if(scene==="intro") drawIntro(now);
+  if(scene==="world") { updateWorld(dt); drawWorld(now); }
+  if(scene==="battle" && battleStarted) drawBattle(now,dt);
   requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
