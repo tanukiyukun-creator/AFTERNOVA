@@ -12,7 +12,7 @@ app.innerHTML = `
   <section id="title" class="scene title">
     <div class="title-overlay">
       
-<svg class="title-logo" viewBox="0 0 1010 180" role="img" aria-label="AFTERNOVA" shape-rendering="crispEdges">
+<svg class="title-logo" viewBox="0 0 1040 180" role="img" aria-label="AFTERNOVA" shape-rendering="crispEdges">
   <g fill="#fff">
     <!-- Pixel-built glyphs: deliberately chunky 8px cells, with no background pattern. -->
     <g transform="translate(0 0)">
