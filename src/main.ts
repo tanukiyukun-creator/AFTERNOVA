@@ -298,60 +298,67 @@ function drawPixelLogo(
   y: number,
   scale: number,
 ) {
+  // A deliberately authored 7×9 display alphabet. It is not a system font,
+  // so the logo keeps the same silhouette on every device.
   const glyphs: Record<string, string[]> = {
-    A: ["01110","10001","10001","11111","10001","10001","10001"],
-    F: ["11111","10000","10000","11110","10000","10000","10000"],
-    T: ["11111","00100","00100","00100","00100","00100","00100"],
-    E: ["11111","10000","10000","11110","10000","10000","11111"],
-    R: ["11110","10001","10001","11110","10100","10010","10001"],
-    N: ["10001","11001","10101","10011","10001","10001","10001"],
-    O: ["01110","10001","10001","10001","10001","10001","01110"],
-    V: ["10001","10001","10001","10001","10001","01010","00100"],
+    A:["0011100","0110110","1100011","1100011","1111111","1100011","1100011","1100011","1100011"],
+    F:["1111111","1111111","1100000","1100000","1111110","1111110","1100000","1100000","1100000"],
+    T:["1111111","1111111","0011100","0011100","0011100","0011100","0011100","0011100","0011100"],
+    E:["1111111","1111111","1100000","1100000","1111110","1111110","1100000","1100000","1111111"],
+    R:["1111110","1111111","1100011","1100011","1111110","1111100","1101100","1100110","1100011"],
+    N:["1100011","1110011","1110011","1111011","1101111","1101111","1100111","1100111","1100011"],
+    O:["0111110","1111111","1100011","1100011","1100011","1100011","1100011","1111111","0111110"],
+    V:["1100011","1100011","1100011","1100011","1100011","1100011","0110110","0110110","0011100"],
   };
 
-  const gap = scale;
+  const shadow = "#6d6d6d";
+  const white = "#f4f4f4";
+  const chip = "#bdbdbd";
+  const letterGap = scale * 1.15;
   let cursor = x;
-  const shadow = "#777";
-  const white = "#f5f5f5";
 
-  // Hard offset shadow gives the logo the chunky, old-school pixel silhouette.
+  const cells: Array<{x:number;y:number}> = [];
   for (const ch of text) {
     const glyph = glyphs[ch];
-    if (!glyph) { cursor += scale * 6; continue; }
-    for (let row = 0; row < glyph.length; row++) {
-      for (let col = 0; col < glyph[row].length; col++) {
-        if (glyph[row][col] === "1") {
-          c.fillStyle = shadow;
-          c.fillRect(cursor + col * scale + scale * .18, y + row * scale + scale * .18, scale, scale);
-        }
+    if (!glyph) { cursor += scale * 8; continue; }
+    for (let row=0; row<glyph.length; row++) {
+      for (let col=0; col<glyph[row].length; col++) {
+        if (glyph[row][col] === "1") cells.push({x:cursor+col*scale,y:y+row*scale});
       }
     }
-    cursor += scale * 6;
+    cursor += scale * 8 + letterGap;
   }
 
-  cursor = x;
-  for (const ch of text) {
-    const glyph = glyphs[ch];
-    if (!glyph) { cursor += scale * 6; continue; }
-    for (let row = 0; row < glyph.length; row++) {
-      for (let col = 0; col < glyph[row].length; col++) {
-        if (glyph[row][col] === "1") {
-          c.fillStyle = white;
-          c.fillRect(cursor + col * scale, y + row * scale, scale, scale);
-        }
-      }
-    }
-    cursor += scale * 6;
+  // Offset shadow.
+  for (const p of cells) {
+    c.fillStyle = shadow;
+    c.fillRect(p.x+scale*0.45,p.y+scale*0.45,scale,scale);
   }
 
-  // Original red core mark: deliberately not the Undertale heart silhouette.
-  const markX = x + scale * 6 * 4 + scale * 2;
-  const markY = y + scale * 2;
-  c.fillStyle = "#e43b3b";
-  c.fillRect(markX, markY + scale, scale, scale);
-  c.fillRect(markX + scale, markY, scale, scale);
-  c.fillRect(markX + scale * 2, markY + scale, scale, scale);
-  c.fillRect(markX + scale, markY + scale * 2, scale, scale);
+  // Main face.
+  for (const p of cells) {
+    c.fillStyle = white;
+    c.fillRect(p.x,p.y,scale,scale);
+  }
+
+  // Small square "chips" break the perfect geometry and make the logo feel hand-pixeled.
+  const chipIndexes = [5, 17, 31, 48, 63, 79, 94, 112, 129, 146, 163, 181, 198, 216, 233, 251];
+  for (const index of chipIndexes) {
+    const p = cells[index % cells.length];
+    c.fillStyle = chip;
+    c.fillRect(p.x,p.y,Math.max(2,scale*0.28),Math.max(2,scale*0.28));
+  }
+
+  // Original red "core" symbol: four pixels around a void, not a copied heart.
+  const coreX = x + scale * 8 * 4 + letterGap * 4 + scale * 2.5;
+  const coreY = y + scale * 3.0;
+  c.fillStyle = "#df3d45";
+  c.fillRect(coreX,coreY+scale,scale,scale);
+  c.fillRect(coreX+scale,coreY,scale,scale);
+  c.fillRect(coreX+scale*2,coreY+scale,scale,scale);
+  c.fillRect(coreX+scale,coreY+scale*2,scale,scale);
+  c.fillStyle = "#f7f7f7";
+  c.fillRect(coreX+scale,coreY+scale,scale,scale);
 }
 
 function drawTitle(now:number) {
@@ -362,36 +369,44 @@ function drawTitle(now:number) {
   c.fillStyle = "#000";
   c.fillRect(0,0,1600,900);
 
-  const twinkle = Math.floor(now / 240) % 4;
-  for (let i=0; i<42; i++) {
-    const x = (i * 277 + 41) % 1600;
-    const y = (i * 113 + 23) % 720;
-    const size = i % 13 === twinkle ? 3 : 2;
-    c.fillStyle = i % 8 === 0 ? "#ddd" : "#555";
-    c.fillRect(x,y,size,size);
+  // Very sparse background pixels. They are almost invisible until the eye adjusts.
+  for (let i=0; i<34; i++) {
+    const x=(i*283+67)%1600;
+    const y=(i*149+31)%650;
+    c.fillStyle=i%9===0 ? "#777" : "#303030";
+    c.fillRect(x,y,2,2);
   }
 
-  // Large hand-authored pixel logo, centered like a classic 2D RPG title screen.
-  const logoScale = 20;
-  const logoWidth = 9 * logoScale * 6 - logoScale;
-  drawPixelLogo(c, "AFTERNOVA", (1600 - logoWidth) / 2, 318, logoScale);
+  // Main logo.
+  const logoScale = 13;
+  const logoCellWidth = logoScale * 8 + logoScale * 1.15;
+  const logoWidth = logoCellWidth * 9 - logoScale * 1.15;
+  drawPixelLogo(c,"AFTERNOVA",(1600-logoWidth)/2,280,logoScale);
 
-  // Tiny original emblem under the logo.
-  const cx = 800;
-  const cy = 520;
-  c.fillStyle = "#fff";
-  c.fillRect(cx-32,cy-3,64,6);
-  c.fillRect(cx-3,cy-32,6,64);
-  c.fillStyle = "#000";
-  c.fillRect(cx-15,cy-15,30,30);
-  c.fillStyle = "#fff";
-  c.fillRect(cx-2,cy-2,4,4);
+  // Thin framing rule creates a deliberate title-card composition.
+  c.fillStyle="#303030";
+  c.fillRect(420,445,760,2);
+  c.fillStyle="#777";
+  c.fillRect(785,445,30,2);
 
-  const blink = Math.floor(now / 500) % 2 === 0;
-  if (blink) {
-    c.fillStyle = "#fff";
-    c.fillRect(796, 600, 8, 8);
-  }
+  // Original subtitle.
+  c.fillStyle="#9b9b9b";
+  c.font='700 16px "Courier New", monospace';
+  c.textAlign="center";
+  c.fillText("THE WORLD WENT QUIET",800,495);
+
+  // Tiny version mark / story label.
+  c.fillStyle="#555";
+  c.font='12px "Courier New", monospace';
+  c.fillText("CHAPTER 01   ·   THE MORNING THAT NEVER CAME",800,526);
+
+  // Four tiny navigation pixels create a subtle animated focus.
+  const pulse=Math.floor(now/420)%2===0;
+  c.fillStyle=pulse ? "#fff" : "#666";
+  c.fillRect(686,590,6,6);
+  c.fillRect(908,590,6,6);
+
+  // Keep the lower area intentionally empty: the DOM BEGIN button sits here.
 }
 function drawIntro(now:number) {
   const scale = resizeCanvas(introCanvas,1600,900);
