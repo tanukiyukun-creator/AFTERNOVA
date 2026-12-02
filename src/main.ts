@@ -21,12 +21,15 @@ app.innerHTML = `
 
   <section id="intro" class="scene hidden">
     <canvas id="intro-canvas" class="scene-canvas"></canvas>
+    <div class="intro-vignette"></div>
     <div class="intro-card">
       <div class="chapter">CHAPTER 01</div>
       <h2>THE MORNING<br><em>THAT NEVER CAME</em></h2>
+      <div class="intro-rule"><span></span></div>
       <p>ある朝、世界から「音」がひとつ消えた。</p>
       <button id="intro-next" class="text-button">目を覚ます <span>→</span></button>
     </div>
+    <div class="intro-hint">ENTER / TAP</div>
   </section>
 
   <section id="world" class="scene hidden">
@@ -292,19 +295,41 @@ function drawIntro(now:number) {
   const scale = resizeCanvas(introCanvas,1600,900);
   introCtx.setTransform(scale.sx,0,0,scale.sy,0,0);
   const c=introCtx;
-  c.fillStyle="#07080d"; c.fillRect(0,0,1600,900);
-  const glow=c.createRadialGradient(1040,300,20,1040,300,500);
-  glow.addColorStop(0,"rgba(117,101,160,.25)");
+  c.fillStyle="#000";
+  c.fillRect(0,0,1600,900);
+
+  // A nearly empty room of light: restrained, pixel-art atmosphere rather than a busy backdrop.
+  const pulse=.5+.5*Math.sin(now/1800);
+  const glow=c.createRadialGradient(800,360,0,800,360,520);
+  glow.addColorStop(0,`rgba(210,205,220,${.075+.025*pulse})`);
+  glow.addColorStop(.45,"rgba(120,112,145,.025)");
   glow.addColorStop(1,"rgba(0,0,0,0)");
-  c.fillStyle=glow; c.fillRect(0,0,1600,900);
-  c.strokeStyle="rgba(220,215,245,.08)";
-  for(let i=0;i<9;i++){
-    c.beginPath();
-    c.arc(1040,300,70+i*46+Math.sin(now/1600)*5,0,Math.PI*2);
-    c.stroke();
+  c.fillStyle=glow;
+  c.fillRect(0,0,1600,900);
+
+  // Sparse dust motes with deterministic motion.
+  for(let i=0;i<34;i++){
+    const x=(i*257+now*(i%5===0?.003:0))%1600;
+    const y=(i*97+Math.sin(now/1400+i)*18+220)%760;
+    const a=.025+.018*((i%4)/3);
+    c.fillStyle=`rgba(255,255,255,${a})`;
+    c.fillRect(Math.floor(x),Math.floor(y),1,1);
   }
+
+  // A distant, almost invisible horizon gives the title card depth.
   c.fillStyle="rgba(255,255,255,.035)";
-  for(let i=0;i<12;i++) c.fillRect(120+i*130,150+(i%4)*130,1,320);
+  c.fillRect(180,700,1240,1);
+  c.fillStyle="rgba(255,255,255,.018)";
+  for(let x=260;x<1400;x+=95){
+    c.fillRect(x,700-(x%190)/8,1,32);
+  }
+
+  // Soft pulse behind the chapter title.
+  c.strokeStyle=`rgba(225,220,238,${.035+.015*pulse})`;
+  c.lineWidth=1;
+  c.beginPath();
+  c.arc(800,360,250+Math.sin(now/1300)*8,0,Math.PI*2);
+  c.stroke();
 }
 
 function drawWorld(now:number) {
