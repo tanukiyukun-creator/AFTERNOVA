@@ -153,27 +153,44 @@ button{font:inherit;color:inherit;cursor:pointer}
 
 
 
-/* Title screen: clean, deliberate 2D pixel-RPG layout */
+/* Title screen: completely flat logo, no canvas pattern or checker/grid */
 .title-overlay{
+  position:absolute!important;
+  inset:0!important;
+  display:flex!important;
+  flex-direction:column!important;
   align-items:center!important;
   justify-content:flex-end!important;
   padding:0 0 68px!important;
-  text-align:center;
-  pointer-events:none;
-  z-index:10;
+  text-align:center!important;
+  pointer-events:none!important;
+  z-index:10!important;
 }
 .title-kicker,.title-overlay p,.title-foot{display:none!important}
 .title h1{
   position:absolute!important;
-  width:1px!important;
-  height:1px!important;
-  overflow:hidden!important;
-  clip:rect(0 0 0 0)!important;
+  left:50%!important;
+  top:28%!important;
+  transform:translateX(-50%)!important;
+  width:auto!important;
+  height:auto!important;
+  overflow:visible!important;
+  clip:auto!important;
+  margin:0!important;
+  white-space:nowrap!important;
+  color:#fff!important;
+  font-family:"Courier New",monospace!important;
+  font-size:clamp(54px,10vw,150px)!important;
+  line-height:1!important;
+  font-weight:900!important;
+  letter-spacing:.02em!important;
+  text-shadow:none!important;
+  -webkit-font-smoothing:none!important;
 }
 .primary-button{
-  pointer-events:auto;
-  min-width:190px;
-  height:52px;
+  pointer-events:auto!important;
+  min-width:190px!important;
+  height:52px!important;
   padding:0 30px!important;
   border:0!important;
   background:transparent!important;
@@ -193,25 +210,21 @@ button{font:inherit;color:inherit;cursor:pointer}
   font-size:11px;
   opacity:0;
 }
-.primary-button:hover{
-  background:transparent!important;
-  color:#fff!important;
-  box-shadow:none!important;
-}
+.primary-button:hover{background:transparent!important;color:#fff!important;box-shadow:none!important}
 .primary-button:hover::before{opacity:1}
 @media(pointer:coarse),(max-width:800px){
   .title-overlay{padding-bottom:38px!important}
-  .primary-button{min-width:170px;height:50px;font-size:12px}
+  .title h1{top:31%!important;font-size:clamp(42px,13vw,92px)!important}
+  .primary-button{min-width:170px!important;height:50px!important;font-size:12px!important}
 }
 
 /* AFTERNOVA pixel-art presentation */
-.scene-canvas{image-rendering:pixelated!important}
+.scene-canvas{image-rendering:auto!important}
 .dialogue,.battle-box,.commands button,.primary-button{border-radius:0!important;backdrop-filter:none!important}
 .dialogue{border:3px solid #eee!important;background:#050505!important;box-shadow:4px 4px 0 #000!important}
 .battle-box{border:3px solid #fff!important;background:#050505!important;box-shadow:none!important}
 .commands button{border:3px solid #777!important;background:#090909!important;box-shadow:4px 4px 0 #000!important}
 .commands button:hover{transform:none!important;background:#171717!important;border-color:#fff!important}
-.primary-button{border:3px solid #fff!important;background:#050505!important;box-shadow:4px 4px 0 #000!important}
-.primary-button:hover{transform:none!important;background:#fff!important;color:#000!important;box-shadow:4px 4px 0 #000!important}
-.title h1{font-family:"Courier New",monospace!important;font-weight:700!important;letter-spacing:.04em;text-shadow:4px 4px 0 #000}
+.primary-button{border:0!important;background:transparent!important;box-shadow:none!important}
+.primary-button:hover{transform:none!important;background:transparent!important;color:#fff!important;box-shadow:none!important}
 .intro-card h2{font-family:"Courier New",monospace!important;font-weight:700!important;text-shadow:4px 4px 0 #000}
