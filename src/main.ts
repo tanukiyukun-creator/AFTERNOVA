@@ -50,6 +50,7 @@ app.innerHTML=`
   </section>
 
   <section id="battle" class="scene hidden">
+    <canvas id="battle-canvas" class="battle-canvas" width="1200" height="700"></canvas>
     <div class="battle-bg"><div class="stars"></div><div class="battle-vignette"></div><div class="horizon"></div><div class="battle-floor"></div></div>
     <div class="battle-top"><span>UNKNOWN / 01</span><span>THREAT LEVEL : ?</span></div>
     <div class="enemy"><div class="enemy-glow"></div><div class="enemy-ring"></div><div class="enemy-shape"><i></i><b></b><em></em></div><div class="enemy-name">THE LISTENER</div></div>
@@ -84,6 +85,14 @@ function go(id:"intro"|"world"|"battle"){
   Object.values(screens).forEach(x=>x.classList.add("hidden"));
   screens[id].classList.remove("hidden"); scene=id;
   if(id==="world"){playerX=800;playerY=620;resizeCanvas();}
+  if(id==="battle") startBattle();
+}
+function startBattle(){
+  battleStarted=true;battleTurn=0;hp=24;
+  battleHeartX=600;battleHeartY=500;battleBullets=[];
+  $("#hp").textContent="24 / 24";
+  battleMessage("それは、こちらを見ている。");
+  battleLast=performance.now();
 }
 function start(){
   go("intro");
@@ -330,6 +339,7 @@ function inspect(){
 }
 window.addEventListener("keydown",e=>{
   if(scene==="title"&&e.key==="Enter")start();
+  if(scene==="battle"){battleKeys.add(e.key.toLowerCase());if(e.key==="Escape")go("world");return;}
   if(scene==="world"){
     const s=5.2;
     if(e.key==="w"||e.key==="W"||e.key==="ArrowUp")move(0,-s);
@@ -337,8 +347,10 @@ window.addEventListener("keydown",e=>{
     if(e.key==="a"||e.key==="A"||e.key==="ArrowLeft")move(-s,0);
     if(e.key==="d"||e.key==="D"||e.key==="ArrowRight")move(s,0);
     if(e.key===" "||e.key==="Enter")inspect();
+    if(e.key==="b"||e.key==="B")go("battle");
   }
 });
+window.addEventListener("keyup",e=>battleKeys.delete(e.key.toLowerCase()));
 canvas.addEventListener("click",e=>{
   if(scene!=="world")return;
   const r=canvas.getBoundingClientRect(),sx=1600/r.width,sy=900/r.height;
@@ -355,6 +367,81 @@ touch.onpointermove=e=>{
 };
 ["pointerup","pointercancel","lostpointercapture"].forEach(x=>touch.addEventListener(x,()=>{down=false;pid=-1}));
 
+
+function battleResize(){
+  const r=battleCanvas.getBoundingClientRect();
+  const dpr=Math.min(devicePixelRatio||1,2);
+  battleCanvas.width=Math.max(1,Math.round(r.width*dpr));
+  battleCanvas.height=Math.max(1,Math.round(r.height*dpr));
+}
+window.addEventListener("resize",battleResize);
+
+function spawnBullet(){
+  const side=Math.floor(Math.random()*4);
+  const w=1200,h=700;
+  let x=600,y=350,vx=0,vy=0;
+  if(side===0){x=80;y=140+Math.random()*420;vx=2.2;vy=(350-y)*.008;}
+  if(side===1){x=1120;y=140+Math.random()*420;vx=-2.2;vy=(350-y)*.008;}
+  if(side===2){x=180+Math.random()*840;y=110;vy=2.2;vx=(600-x)*.006;}
+  if(side===3){x=180+Math.random()*840;y=590;vy=-2.2;vx=(600-x)*.006;}
+  battleBullets.push({x,y,vx,vy,r:7,life:0,kind:Math.floor(Math.random()*3)});
+}
+function drawBattle(now:number){
+  battleResize();
+  const sx=battleCanvas.width/1200,sy=battleCanvas.height/700;
+  battleCtx.setTransform(sx,0,0,sy,0,0);
+  const c=battleCtx,w=1200,h=700;
+  c.clearRect(0,0,w,h);
+  if(now-battleLast>520){spawnBullet();battleLast=now;}
+  const dt=Math.min(2,(now-(battleLast-16))/16);
+  const speed=5.5;
+  if(battleKeys.has("arrowleft")||battleKeys.has("a"))battleHeartX-=speed*dt;
+  if(battleKeys.has("arrowright")||battleKeys.has("d"))battleHeartX+=speed*dt;
+  if(battleKeys.has("arrowup")||battleKeys.has("w"))battleHeartY-=speed*dt;
+  if(battleKeys.has("arrowdown")||battleKeys.has("s"))battleHeartY+=speed*dt;
+  battleHeartX=clamp(battleHeartX,420,780);battleHeartY=clamp(battleHeartY,300,560);
+
+  c.fillStyle="rgba(8,9,14,.96)";c.fillRect(0,0,w,h);
+  const glow=c.createRadialGradient(600,300,30,600,300,420);
+  glow.addColorStop(0,"rgba(155,139,220,.13)");glow.addColorStop(1,"rgba(0,0,0,0)");
+  c.fillStyle=glow;c.fillRect(0,0,w,h);
+
+  // arena frame
+  c.strokeStyle="rgba(235,231,244,.72)";c.lineWidth=3;
+  rounded(c,390,270,420,310,4);c.stroke();
+  c.strokeStyle="rgba(255,255,255,.08)";c.lineWidth=1;
+  rounded(c,401,281,398,288,2);c.stroke();
+
+  // drifting particles
+  for(let i=0;i<34;i++){
+    const px=(i*137+now*.012*(i%3+1))%1200,py=(i*71)%250;
+    c.fillStyle=i%4===0?"rgba(226,216,255,.45)":"rgba(255,255,255,.12)";
+    c.fillRect(px,py,1.5,1.5);
+  }
+
+  // bullets
+  for(let i=battleBullets.length-1;i>=0;i--){
+    const b=battleBullets[i];b.x+=b.vx*dt;b.y+=b.vy*dt;b.life+=dt;
+    const grad=c.createRadialGradient(b.x,b.y,1,b.x,b.y,18);
+    grad.addColorStop(0,"rgba(255,244,255,.95)");grad.addColorStop(.25,"rgba(199,177,255,.75)");grad.addColorStop(1,"rgba(150,120,255,0)");
+    c.fillStyle=grad;c.beginPath();c.arc(b.x,b.y,18,0,Math.PI*2);c.fill();
+    c.fillStyle="#eee8ff";c.beginPath();c.arc(b.x,b.y,b.r,0,Math.PI*2);c.fill();
+    if(b.x<300||b.x>900||b.y<180||b.y>620){battleBullets.splice(i,1);continue;}
+    if(Math.hypot(b.x-battleHeartX,b.y-battleHeartY)<b.r+10){
+      hp=Math.max(0,hp-1);$("#hp").textContent=hp+" / 24";battleMessage("何かが、心臓の近くをかすめた。");battleBullets.splice(i,1);
+      if(hp===0){hp=24;$("#hp").textContent="24 / 24";battleMessage("目を閉じる。\nそして、また立ち上がる。");}
+    }
+  }
+
+  // heart
+  c.save();c.translate(battleHeartX,battleHeartY);
+  const hg=c.createRadialGradient(0,0,2,0,0,35);hg.addColorStop(0,"rgba(255,105,135,.5)");hg.addColorStop(1,"rgba(255,70,110,0)");
+  c.fillStyle=hg;c.beginPath();c.arc(0,0,35,0,Math.PI*2);c.fill();
+  c.rotate(Math.PI/4);c.fillStyle="#ff5c79";c.shadowColor="#ff4568";c.shadowBlur=18;c.fillRect(-8,-8,16,16);
+  c.restore();
+  c.setTransform(1,0,0,1,0,0);
+}
+
 function battleMessage(text:string){$("#battle-message").textContent=text;}
 document.querySelectorAll<HTMLButtonElement>(".commands button").forEach(b=>b.onclick=()=>{
   const cmd=b.dataset.cmd;
@@ -369,6 +456,7 @@ let lastFrame=performance.now();
 function loop(now:number){
   lastFrame=now;
   if(scene==="world"){drawRoom(now);walkTime+=.045;$("#time").textContent="06:"+String(42+Math.floor(now/10000)%18).padStart(2,"0");}
+  if(scene==="battle"&&battleStarted) drawBattle(now);
   requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
