@@ -153,78 +153,88 @@ button{font:inherit;color:inherit;cursor:pointer}
 
 
 
-/* Title screen: completely flat logo, no canvas pattern or checker/grid */
+
+/* Title: original chunky pixel-logo presentation inspired by classic 2D RPG title cards. */
+.title{
+  background:#000!important;
+}
 .title-overlay{
   position:absolute!important;
   inset:0!important;
   display:flex!important;
   flex-direction:column!important;
   align-items:center!important;
-  justify-content:flex-end!important;
-  padding:0 0 68px!important;
+  justify-content:center!important;
+  padding:0!important;
   text-align:center!important;
   pointer-events:none!important;
   z-index:10!important;
+  background:#000!important;
 }
-.title-kicker,.title-overlay p,.title-foot{display:none!important}
-.title h1{
-  position:absolute!important;
-  left:50%!important;
-  top:28%!important;
-  transform:translateX(-50%)!important;
-  width:auto!important;
-  height:auto!important;
-  overflow:visible!important;
-  clip:auto!important;
-  margin:0!important;
-  white-space:nowrap!important;
-  color:#fff!important;
-  font-family:"Courier New",monospace!important;
-  font-size:clamp(54px,10vw,150px)!important;
-  line-height:1!important;
-  font-weight:900!important;
-  letter-spacing:.02em!important;
-  text-shadow:none!important;
-  -webkit-font-smoothing:none!important;
+.title-logo{
+  display:block;
+  width:min(88vw,1040px);
+  height:auto;
+  overflow:visible;
+  shape-rendering:crispEdges;
+  image-rendering:pixelated;
+}
+.title-subtitle{
+  margin-top:28px;
+  color:#fff;
+  font-family:"Courier New",monospace;
+  font-size:clamp(11px,1.25vw,17px);
+  font-weight:700;
+  letter-spacing:.28em;
+}
+.title-chapter{
+  margin-top:9px;
+  color:#777;
+  font-family:"Courier New",monospace;
+  font-size:clamp(8px,.8vw,11px);
+  letter-spacing:.18em;
 }
 .primary-button{
   pointer-events:auto!important;
-  min-width:190px!important;
-  height:52px!important;
-  padding:0 30px!important;
+  position:relative;
+  margin-top:48px;
+  min-width:160px;
+  height:48px;
+  padding:0 24px;
   border:0!important;
   background:transparent!important;
   color:#fff!important;
-  font-size:13px!important;
-  font-weight:700!important;
-  letter-spacing:.18em!important;
+  font-family:"Courier New",monospace;
+  font-size:13px;
+  font-weight:700;
+  letter-spacing:.18em;
   box-shadow:none!important;
   transition:none!important;
 }
 .primary-button::before{
   content:"▶";
   position:absolute;
-  left:-24px;
+  left:0;
   top:50%;
-  transform:translateY(-50%);
-  font-size:11px;
+  transform:translate(-100%,-50%);
+  padding-right:12px;
+  font-size:10px;
   opacity:0;
 }
-.primary-button:hover{background:transparent!important;color:#fff!important;box-shadow:none!important}
-.primary-button:hover::before{opacity:1}
-@media(pointer:coarse),(max-width:800px){
-  .title-overlay{padding-bottom:38px!important}
-  .title h1{top:31%!important;font-size:clamp(42px,13vw,92px)!important}
-  .primary-button{min-width:170px!important;height:50px!important;font-size:12px!important}
+.primary-button:hover{
+  background:transparent!important;
+  color:#fff!important;
+  box-shadow:none!important;
 }
+.primary-button:hover::before{opacity:1}
 
-/* AFTERNOVA pixel-art presentation */
-.scene-canvas{image-rendering:auto!important}
-.dialogue,.battle-box,.commands button,.primary-button{border-radius:0!important;backdrop-filter:none!important}
-.dialogue{border:3px solid #eee!important;background:#050505!important;box-shadow:4px 4px 0 #000!important}
-.battle-box{border:3px solid #fff!important;background:#050505!important;box-shadow:none!important}
-.commands button{border:3px solid #777!important;background:#090909!important;box-shadow:4px 4px 0 #000!important}
-.commands button:hover{transform:none!important;background:#171717!important;border-color:#fff!important}
-.primary-button{border:0!important;background:transparent!important;box-shadow:none!important}
-.primary-button:hover{transform:none!important;background:transparent!important;color:#fff!important;box-shadow:none!important}
-.intro-card h2{font-family:"Courier New",monospace!important;font-weight:700!important;text-shadow:4px 4px 0 #000}
+@media(pointer:coarse),(max-width:800px){
+  .title-logo{width:91vw}
+  .title-subtitle{
+    margin-top:20px;
+    font-size:clamp(9px,2.2vw,14px);
+    letter-spacing:.18em;
+  }
+  .title-chapter{font-size:7px;letter-spacing:.1em}
+  .primary-button{margin-top:36px;height:46px;font-size:12px}
+}
