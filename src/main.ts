@@ -97,13 +97,17 @@ let battleShake = 0;
 const bullets: Array<{x:number;y:number;vx:number;vy:number;r:number;age:number}> = [];
 
 function resizeCanvas(canvas: HTMLCanvasElement, width: number, height: number) {
-  const rect = canvas.getBoundingClientRect();
-  const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  const w = Math.max(1, Math.round(rect.width * dpr));
-  const h = Math.max(1, Math.round(rect.height * dpr));
-  if (canvas.width !== w || canvas.height !== h) {
-    canvas.width = w;
-    canvas.height = h;
+  // Deliberately render at a tiny internal resolution, then enlarge with nearest-neighbor.
+  // This is the core pixel-art pipeline: every world pixel becomes a deliberate block.
+  const logicalW = Math.max(160, Math.round(width / 5));
+  const logicalH = Math.max(90, Math.round(height / 5));
+  if (canvas.width !== logicalW || canvas.height !== logicalH) {
+    canvas.width = logicalW;
+    canvas.height = logicalH;
+  }
+  const c = canvas.getContext("2d");
+  if (c) {
+    c.imageSmoothingEnabled = false;
   }
   return { sx: canvas.width / width, sy: canvas.height / height };
 }
