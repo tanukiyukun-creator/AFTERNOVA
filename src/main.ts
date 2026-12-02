@@ -352,47 +352,36 @@ function drawTitle(now:number) {
   titleCtx.setTransform(scale.sx,0,0,scale.sy,0,0);
   const c = titleCtx;
 
-  c.fillStyle = "#000";
+  // Clean title-card composition: almost pure black, a single strong logo,
+  // and a restrained amount of supporting typography.
+  c.fillStyle="#000";
   c.fillRect(0,0,1600,900);
 
-  // Very sparse background pixels. They are almost invisible until the eye adjusts.
-  for (let i=0; i<34; i++) {
-    const x=(i*283+67)%1600;
-    const y=(i*149+31)%650;
-    c.fillStyle=i%9===0 ? "#777" : "#303030";
-    c.fillRect(x,y,2,2);
-  }
+  // A very faint horizon keeps the black from feeling like an empty HTML page.
+  c.fillStyle="#111";
+  c.fillRect(280,650,1040,2);
 
-  // Main logo.
-  const logoScale = 13;
-  const logoCellWidth = logoScale * 8 + logoScale * 1.15;
-  const logoWidth = logoCellWidth * 9 - logoScale * 1.15;
-  drawPixelLogo(c,"AFTERNOVA",(1600-logoWidth)/2,280,logoScale);
+  // Large, heavy white pixel logo.
+  const logoScale=17;
+  const logoWidth=(logoScale*8+logoScale*0.8)*9-logoScale*0.8;
+  drawPixelLogo(c,"AFTERNOVA",(1600-logoWidth)/2,255,logoScale);
 
-  // Thin framing rule creates a deliberate title-card composition.
-  c.fillStyle="#303030";
-  c.fillRect(420,445,760,2);
-  c.fillStyle="#777";
-  c.fillRect(785,445,30,2);
-
-  // Original subtitle.
-  c.fillStyle="#9b9b9b";
-  c.font='700 16px "Courier New", monospace';
+  // Original subtitle, deliberately small and quiet.
   c.textAlign="center";
-  c.fillText("THE WORLD WENT QUIET",800,495);
+  c.fillStyle="#8a8a8a";
+  c.font='700 15px "Courier New", monospace';
+  c.fillText("THE WORLD WENT QUIET",800,470);
 
-  // Tiny version mark / story label.
-  c.fillStyle="#555";
-  c.font='12px "Courier New", monospace';
-  c.fillText("CHAPTER 01   ·   THE MORNING THAT NEVER CAME",800,526);
+  c.fillStyle="#454545";
+  c.font='11px "Courier New", monospace';
+  c.fillText("CHAPTER 01  /  THE MORNING THAT NEVER CAME",800,500);
 
-  // Four tiny navigation pixels create a subtle animated focus.
-  const pulse=Math.floor(now/420)%2===0;
-  c.fillStyle=pulse ? "#fff" : "#666";
-  c.fillRect(686,590,6,6);
-  c.fillRect(908,590,6,6);
+  // Tiny moving pixel gives the title screen a subtle living pulse.
+  const blink=Math.floor(now/500)%2===0;
+  c.fillStyle=blink ? "#fff" : "#555";
+  c.fillRect(796,550,8,8);
 
-  // Keep the lower area intentionally empty: the DOM BEGIN button sits here.
+  // The actual BEGIN control remains a crisp DOM button below the artwork.
 }
 function drawIntro(now:number) {
   const scale = resizeCanvas(introCanvas,1600,900);
