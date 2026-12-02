@@ -152,6 +152,65 @@ button{font:inherit;color:inherit;cursor:pointer}
 }
 
 
+
+/* Title screen: minimalist black-and-white pixel RPG presentation */
+.title-overlay{
+  align-items:center!important;
+  justify-content:center!important;
+  padding:0!important;
+  text-align:center;
+  z-index:10;
+}
+.title-kicker{
+  margin:0 0 26px!important;
+  font-size:10px!important;
+  letter-spacing:.42em!important;
+  color:#888!important;
+  text-shadow:none!important;
+}
+.title h1{
+  font-family:"Courier New",monospace!important;
+  font-size:clamp(72px,12vw,170px)!important;
+  font-weight:700!important;
+  letter-spacing:.035em!important;
+  line-height:.8!important;
+  color:#fff!important;
+  text-shadow:5px 5px 0 #555, 10px 10px 0 #111!important;
+}
+.title-overlay p{
+  margin:28px 0 38px!important;
+  font-size:10px!important;
+  letter-spacing:.5em!important;
+  color:#aaa!important;
+}
+.primary-button{
+  min-width:190px;
+  padding:13px 34px!important;
+  border:3px solid #fff!important;
+  background:#000!important;
+  color:#fff!important;
+  font-size:11px!important;
+  letter-spacing:.28em!important;
+  box-shadow:4px 4px 0 #555!important;
+  transition:none!important;
+}
+.primary-button:hover{
+  transform:none!important;
+  background:#fff!important;
+  color:#000!important;
+  box-shadow:4px 4px 0 #777!important;
+}
+.title-foot{
+  margin-top:58px!important;
+  font-size:8px!important;
+  letter-spacing:.28em!important;
+  color:#555!important;
+}
+@media(pointer:coarse),(max-width:800px){
+  .title h1{font-size:clamp(52px,16vw,110px)!important}
+  .title-overlay p{font-size:7px!important;letter-spacing:.34em!important}
+}
+
 /* AFTERNOVA pixel-art presentation */
 .scene-canvas{image-rendering:pixelated!important}
 .dialogue,.battle-box,.commands button,.primary-button{border-radius:0!important;backdrop-filter:none!important}
