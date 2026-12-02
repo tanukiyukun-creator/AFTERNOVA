@@ -14,21 +14,26 @@ app.innerHTML = `
       
 <svg class="title-logo" viewBox="0 0 1000 180" role="img" aria-label="AFTERNOVA" shape-rendering="crispEdges">
   <g fill="#fff">
-    <path d="M0 40h20V20h100v20h20v120h-20v20H20v-20H0V40Zm40 20v80h60V60H40Z"/>
-    <path d="M155 20h120v40h-80v25h65v35h-65v40h-40V20Z"/>
-    <path d="M290 20h120v40h-80v20h65v35h-65v40h-40V20Z"/>
-    <path d="M425 20h40v120h85v40H425V20Z"/>
-    <path d="M570 20h40v60h60V20h40v160h-40v-60h-60v60h-40V20Z"/>
-    <path d="M735 20h120v40h-80v20h65v35h-65v25h80v40H735V20Z"/>
-    <path d="M870 20h40v120h90v40H870V20Z"/>
+    <!-- A -->
+    <path d="M0 180V45h18V20h74v25h18v135H72v-55H38v55H0Zm38-92h34V60H38v28Z"/>
+    <!-- F -->
+    <path d="M112 20h90v40h-50v28h68v38h-68v54h-40V20Z"/>
+    <!-- T -->
+    <path d="M224 20h90v40h-25v120h-40V60h-25V20Z"/>
+    <!-- E -->
+    <path d="M336 20h90v40h-50v25h68v35h-68v20h50v40h-90V20Z"/>
+    <!-- R -->
+    <path d="M448 20h66c30 0 48 18 48 44v22c0 18-8 30-24 38l34 56h-48l-29-50h-7v50h-40V20Zm40 38v44h22c8 0 12-5 12-13V71c0-8-4-13-12-13h-22Z"/>
+    <!-- N -->
+    <path d="M560 20h40l50 78V20h40v160h-40l-50-78v78h-40V20Z"/>
+    <!-- O -->
+    <path d="M672 20h90v20h18v120h-18v20h-90v-20h-18V40h18V20Zm22 40v80h46V60h-46Z"/>
+    <!-- V -->
+    <path d="M784 20h40l16 98 16-98h40l-30 160h-52L784 20Z"/>
+    <!-- A -->
+    <path d="M896 180V45h18V20h68v25h18v135h-38v-55h-28v55h-38Zm38-92h28V60h-28v28Z"/>
   </g>
-  <g transform="translate(0 0)">
-    <path d="M0 20h120v40H40v25h60v35H40v60H0V20Z" fill="#fff" opacity="0"/>
-  </g>
-  <g fill="#fff">
-    <path d="M865 20h40v120h95v40H865V20Z" opacity="0"/>
-  </g>
-  <path d="M552 69c-8-12-28-6-28 9 0 16 28 31 28 31s28-15 28-31c0-15-20-21-28-9Z" fill="#ef3340"/>
+  <path d="M503 66c-7-11-24-6-24 8 0 15 24 29 24 29s24-14 24-29c0-14-17-19-24-8Z" fill="#ef3340"/>
 </svg>
       <div class="title-subtitle">THE WORLD WENT QUIET</div>
       <div class="title-chapter">CHAPTER 01 / THE MORNING THAT NEVER CAME</div>
