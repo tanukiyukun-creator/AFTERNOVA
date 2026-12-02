@@ -153,17 +153,16 @@ button{font:inherit;color:inherit;cursor:pointer}
 
 
 
-/* Title screen: classic minimalist pixel RPG composition */
+/* Title screen: polished classic pixel-RPG composition */
 .title-overlay{
   align-items:center!important;
   justify-content:flex-end!important;
-  padding:0 0 92px!important;
+  padding:0 0 70px!important;
   text-align:center;
   z-index:10;
+  pointer-events:none;
 }
-.title-kicker{
-  display:none!important;
-}
+.title-kicker,.title-overlay p{display:none!important}
 .title h1{
   position:absolute!important;
   width:1px!important;
@@ -172,39 +171,49 @@ button{font:inherit;color:inherit;cursor:pointer}
   clip:rect(0 0 0 0)!important;
   white-space:nowrap!important;
 }
-.title-overlay p{
-  margin:0 0 22px!important;
-  font-size:10px!important;
-  letter-spacing:.46em!important;
-  color:#aaa!important;
-}
 .primary-button{
-  min-width:190px;
-  padding:13px 34px!important;
-  border:3px solid #fff!important;
+  pointer-events:auto;
+  position:relative;
+  min-width:230px;
+  height:58px;
+  padding:0 34px!important;
+  border:3px solid #f2f2f2!important;
   background:#000!important;
-  color:#fff!important;
-  font-size:11px!important;
-  letter-spacing:.28em!important;
-  box-shadow:4px 4px 0 #555!important;
+  color:#f2f2f2!important;
+  font-size:12px!important;
+  font-weight:700!important;
+  letter-spacing:.34em!important;
+  box-shadow:5px 5px 0 #4a4a4a!important;
   transition:none!important;
+}
+.primary-button::before{
+  content:"";
+  position:absolute;
+  left:-25px;
+  top:50%;
+  width:8px;
+  height:8px;
+  margin-top:-4px;
+  background:#fff;
+  opacity:0;
 }
 .primary-button:hover{
   transform:none!important;
-  background:#fff!important;
+  background:#f2f2f2!important;
   color:#000!important;
-  box-shadow:4px 4px 0 #777!important;
+  box-shadow:5px 5px 0 #777!important;
 }
+.primary-button:hover::before{opacity:1}
 .title-foot{
-  margin-top:22px!important;
+  margin-top:18px!important;
   font-size:8px!important;
-  letter-spacing:.28em!important;
-  color:#555!important;
+  letter-spacing:.24em!important;
+  color:#4d4d4d!important;
 }
 @media(pointer:coarse),(max-width:800px){
-  .title-overlay{padding-bottom:55px!important}
-  .title-overlay p{font-size:7px!important;letter-spacing:.32em!important}
-  .primary-button{min-width:165px}
+  .title-overlay{padding-bottom:45px!important}
+  .primary-button{min-width:190px;height:52px}
+  .title-foot{font-size:7px!important}
 }
 
 /* AFTERNOVA pixel-art presentation */
