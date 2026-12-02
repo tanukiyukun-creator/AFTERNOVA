@@ -298,8 +298,7 @@ function drawPixelLogo(
   y: number,
   scale: number,
 ) {
-  // Bold, solid bitmap lettering. The logo should read as one strong white mark,
-  // not as a collection of decorative tiles.
+  // Flat white bitmap lettering only. No texture, pattern, chips, symbols or gradients.
   const glyphs: Record<string, string[]> = {
     A:["0111110","1111111","1110111","1100011","1111111","1111111","1100011"],
     F:["1111111","1111111","1110000","1111110","1111110","1110000","1110000"],
@@ -311,28 +310,9 @@ function drawPixelLogo(
     V:["1110011","1110011","1110011","1110011","1111111","0111110","0011100"],
   };
 
-  const shadow="#4a4a4a";
   const white="#ffffff";
-  const gap=scale*0.8;
   let cursor=x;
 
-  // Heavy offset shadow.
-  for(const ch of text){
-    const g=glyphs[ch];
-    if(!g){cursor+=scale*8;continue;}
-    for(let row=0;row<g.length;row++){
-      for(let col=0;col<g[row].length;col++){
-        if(g[row][col]==="1"){
-          c.fillStyle=shadow;
-          c.fillRect(Math.round(cursor+col*scale+scale*0.55),Math.round(y+row*scale+scale*0.55),scale,scale);
-        }
-      }
-    }
-    cursor+=scale*8+gap;
-  }
-
-  // Pure white face. No texture, chips, checker pattern, or internal decoration.
-  cursor=x;
   for(const ch of text){
     const g=glyphs[ch];
     if(!g){cursor+=scale*8;continue;}
@@ -340,11 +320,16 @@ function drawPixelLogo(
       for(let col=0;col<g[row].length;col++){
         if(g[row][col]==="1"){
           c.fillStyle=white;
-          c.fillRect(Math.round(cursor+col*scale),Math.round(y+row*scale),scale,scale);
+          c.fillRect(
+            Math.round(cursor+col*scale),
+            Math.round(y+row*scale),
+            scale,
+            scale
+          );
         }
       }
     }
-    cursor+=scale*8+gap;
+    cursor+=scale*8+scale*0.8;
   }
 }
 function drawTitle(now:number) {
