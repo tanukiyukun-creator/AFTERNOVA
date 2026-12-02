@@ -300,41 +300,29 @@ function drawIntro(now:number) {
   const scale = resizeCanvas(introCanvas,1600,900);
   introCtx.setTransform(scale.sx,0,0,scale.sy,0,0);
   const c=introCtx;
+
+  // Minimal monochrome pixel-RPG presentation: almost entirely black,
+  // with only a few deliberate pixels and a restrained center glow.
   c.fillStyle="#000";
   c.fillRect(0,0,1600,900);
 
-  // A nearly empty room of light: restrained, pixel-art atmosphere rather than a busy backdrop.
-  const pulse=.5+.5*Math.sin(now/1800);
-  const glow=c.createRadialGradient(800,360,0,800,360,520);
-  glow.addColorStop(0,`rgba(210,205,220,${.075+.025*pulse})`);
-  glow.addColorStop(.45,"rgba(120,112,145,.025)");
-  glow.addColorStop(1,"rgba(0,0,0,0)");
-  c.fillStyle=glow;
-  c.fillRect(0,0,1600,900);
+  const pulse=.5+.5*Math.sin(now/1100);
+  c.fillStyle=`rgba(255,255,255,${.018+.008*pulse})`;
+  c.fillRect(430,640,740,1);
 
-  // Sparse dust motes with deterministic motion.
-  for(let i=0;i<34;i++){
-    const x=(i*257+now*(i%5===0?.003:0))%1600;
-    const y=(i*97+Math.sin(now/1400+i)*18+220)%760;
-    const a=.025+.018*((i%4)/3);
+  for(let i=0;i<24;i++){
+    const x=(i*149+37)%1600;
+    const y=(i*83+Math.floor(now/1800+i*31))%760;
+    const a=.035+.02*(i%3);
     c.fillStyle=`rgba(255,255,255,${a})`;
     c.fillRect(Math.floor(x),Math.floor(y),1,1);
   }
 
-  // A distant, almost invisible horizon gives the title card depth.
-  c.fillStyle="rgba(255,255,255,.035)";
-  c.fillRect(180,700,1240,1);
-  c.fillStyle="rgba(255,255,255,.018)";
-  for(let x=260;x<1400;x+=95){
-    c.fillRect(x,700-(x%190)/8,1,32);
-  }
-
-  // Soft pulse behind the chapter title.
-  c.strokeStyle=`rgba(225,220,238,${.035+.015*pulse})`;
-  c.lineWidth=1;
-  c.beginPath();
-  c.arc(800,360,250+Math.sin(now/1300)*8,0,Math.PI*2);
-  c.stroke();
+  const glow=c.createRadialGradient(800,390,0,800,390,320);
+  glow.addColorStop(0,`rgba(255,255,255,${.028+.012*pulse})`);
+  glow.addColorStop(1,"rgba(255,255,255,0)");
+  c.fillStyle=glow;
+  c.fillRect(360,90,880,600);
 }
 
 function drawWorld(now:number) {
