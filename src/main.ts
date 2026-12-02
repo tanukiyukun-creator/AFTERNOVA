@@ -12,28 +12,38 @@ app.innerHTML = `
   <section id="title" class="scene title">
     <div class="title-overlay">
       
-<svg class="title-logo" viewBox="0 0 1000 180" role="img" aria-label="AFTERNOVA" shape-rendering="crispEdges">
+<svg class="title-logo" viewBox="0 0 1010 180" role="img" aria-label="AFTERNOVA" shape-rendering="crispEdges">
   <g fill="#fff">
-    <!-- A -->
-    <path d="M0 180V45h18V20h74v25h18v135H72v-55H38v55H0Zm38-92h34V60H38v28Z"/>
-    <!-- F -->
-    <path d="M112 20h90v40h-50v28h68v38h-68v54h-40V20Z"/>
-    <!-- T -->
-    <path d="M224 20h90v40h-25v120h-40V60h-25V20Z"/>
-    <!-- E -->
-    <path d="M336 20h90v40h-50v25h68v35h-68v20h50v40h-90V20Z"/>
-    <!-- R -->
-    <path d="M448 20h66c30 0 48 18 48 44v22c0 18-8 30-24 38l34 56h-48l-29-50h-7v50h-40V20Zm40 38v44h22c8 0 12-5 12-13V71c0-8-4-13-12-13h-22Z"/>
-    <!-- N -->
-    <path d="M560 20h40l50 78V20h40v160h-40l-50-78v78h-40V20Z"/>
-    <!-- O -->
-    <path d="M672 20h90v20h18v120h-18v20h-90v-20h-18V40h18V20Zm22 40v80h46V60h-46Z"/>
-    <!-- V -->
-    <path d="M784 20h40l16 98 16-98h40l-30 160h-52L784 20Z"/>
-    <!-- A -->
-    <path d="M896 180V45h18V20h68v25h18v135h-38v-55h-28v55h-38Zm38-92h28V60h-28v28Z"/>
+    <!-- Pixel-built glyphs: deliberately chunky 8px cells, with no background pattern. -->
+    <g transform="translate(0 0)">
+      <rect x="0" y="40" width="24" height="140"/><rect x="24" y="16" width="72" height="24"/><rect x="96" y="40" width="24" height="140"/>
+      <rect x="24" y="88" width="72" height="24"/>
+    </g>
+    <g transform="translate(130 0)">
+      <rect x="0" y="16" width="96" height="32"/><rect x="0" y="48" width="32" height="132"/><rect x="32" y="88" width="64" height="28"/>
+    </g>
+    <g transform="translate(236 0)">
+      <rect x="0" y="16" width="96" height="32"/><rect x="32" y="48" width="32" height="132"/>
+    </g>
+    <g transform="translate(342 0)">
+      <rect x="0" y="16" width="96" height="32"/><rect x="0" y="48" width="32" height="132"/><rect x="32" y="88" width="56" height="28"/><rect x="32" y="148" width="64" height="32"/>
+    </g>
+    <g transform="translate(448 0)">
+      <rect x="0" y="16" width="32" height="164"/><rect x="32" y="16" width="56" height="28"/><rect x="88" y="40" width="28" height="56"/><rect x="56" y="88" width="32" height="28"/><rect x="72" y="116" width="28" height="64"/>
+    </g>
+    <g transform="translate(566 0)">
+      <rect x="0" y="16" width="32" height="164"/><rect x="32" y="48" width="32" height="52"/><rect x="64" y="88" width="32" height="92"/><rect x="96" y="16" width="32" height="164"/>
+    </g>
+    <g transform="translate(696 0)">
+      <rect x="0" y="16" width="96" height="32"/><rect x="0" y="48" width="32" height="104"/><rect x="64" y="48" width="32" height="104"/><rect x="0" y="148" width="96" height="32"/>
+    </g>
+    <g transform="translate(802 0)">
+      <rect x="0" y="16" width="32" height="56"/><rect x="64" y="16" width="32" height="56"/><rect x="16" y="72" width="64" height="32"/><rect x="32" y="104" width="32" height="76"/>
+    </g>
+    <g transform="translate(908 0)">
+      <rect x="0" y="40" width="24" height="140"/><rect x="24" y="16" width="72" height="24"/><rect x="96" y="40" width="24" height="140"/><rect x="24" y="88" width="72" height="24"/>
+    </g>
   </g>
-  <path d="M503 66c-7-11-24-6-24 8 0 15 24 29 24 29s24-14 24-29c0-14-17-19-24-8Z" fill="#ef3340"/>
 </svg>
       <div class="title-subtitle">THE WORLD WENT QUIET</div>
       <div class="title-chapter">CHAPTER 01 / THE MORNING THAT NEVER CAME</div>
