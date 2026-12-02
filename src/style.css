@@ -173,11 +173,13 @@ button{font:inherit;color:inherit;cursor:pointer}
 }
 .title-logo{
   display:block;
-  width:min(88vw,1040px);
+  width:min(92vw,1200px);
   height:auto;
+  max-height:250px;
+  object-fit:contain;
   overflow:visible;
-  shape-rendering:crispEdges;
   image-rendering:pixelated;
+  image-rendering:crisp-edges;
 }
 .title-subtitle{
   margin-top:28px;
@@ -229,7 +231,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .primary-button:hover::before{opacity:1}
 
 @media(pointer:coarse),(max-width:800px){
-  .title-logo{width:91vw}
+  .title-logo{width:94vw;max-height:180px}
   .title-subtitle{
     margin-top:20px;
     font-size:clamp(9px,2.2vw,14px);
