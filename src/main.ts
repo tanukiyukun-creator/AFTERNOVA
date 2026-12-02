@@ -10,13 +10,29 @@ if (!app) throw new Error("Missing #app");
 app.innerHTML = `
 <div class="game">
   <section id="title" class="scene title">
-    <canvas id="title-canvas" class="scene-canvas"></canvas>
     <div class="title-overlay">
-      <div class="title-kicker">A STORY IN THE QUIET</div>
-      <h1>AFTERNOVA</h1>
-      <p>THE WORLD WENT QUIET</p>
+      
+<svg class="title-logo" viewBox="0 0 1000 180" role="img" aria-label="AFTERNOVA" shape-rendering="crispEdges">
+  <g fill="#fff">
+    <path d="M0 40h20V20h100v20h20v120h-20v20H20v-20H0V40Zm40 20v80h60V60H40Z"/>
+    <path d="M155 20h120v40h-80v25h65v35h-65v40h-40V20Z"/>
+    <path d="M290 20h120v40h-80v20h65v35h-65v40h-40V20Z"/>
+    <path d="M425 20h40v120h85v40H425V20Z"/>
+    <path d="M570 20h40v60h60V20h40v160h-40v-60h-60v60h-40V20Z"/>
+    <path d="M735 20h120v40h-80v20h65v35h-65v25h80v40H735V20Z"/>
+    <path d="M870 20h40v120h90v40H870V20Z"/>
+  </g>
+  <g transform="translate(0 0)">
+    <path d="M0 20h120v40H40v25h60v35H40v60H0V20Z" fill="#fff" opacity="0"/>
+  </g>
+  <g fill="#fff">
+    <path d="M865 20h40v120h95v40H865V20Z" opacity="0"/>
+  </g>
+  <path d="M552 69c-8-12-28-6-28 9 0 16 28 31 28 31s28-15 28-31c0-15-20-21-28-9Z" fill="#ef3340"/>
+</svg>
+      <div class="title-subtitle">THE WORLD WENT QUIET</div>
+      <div class="title-chapter">CHAPTER 01 / THE MORNING THAT NEVER CAME</div>
       <button id="start" class="primary-button">BEGIN</button>
-      <div class="title-foot">PRESS ENTER</div>
     </div>
   </section>
 
@@ -67,8 +83,6 @@ const $ = <T extends HTMLElement>(selector: string) => document.querySelector<T>
 const screens: Record<Scene, HTMLElement> = {
   title: $("#title"), intro: $("#intro"), world: $("#world"), battle: $("#battle")
 };
-const titleCanvas = $("#title-canvas") as HTMLCanvasElement;
-const titleCtx = titleCanvas.getContext("2d")!;
 const introCanvas = $("#intro-canvas") as HTMLCanvasElement;
 const introCtx = introCanvas.getContext("2d")!;
 const worldCanvas = $("#world-canvas") as HTMLCanvasElement;
@@ -291,76 +305,6 @@ function moveTouch(key:string) {
   setTimeout(() => keys.delete(key), 45);
 }
 
-function drawPixelLogo(
-  c: CanvasRenderingContext2D,
-  text: string,
-  x: number,
-  y: number,
-  scale: number,
-) {
-  // Flat white bitmap lettering only. No texture, pattern, chips, symbols or gradients.
-  const glyphs: Record<string, string[]> = {
-    A:["0111110","1111111","1110111","1100011","1111111","1111111","1100011"],
-    F:["1111111","1111111","1110000","1111110","1111110","1110000","1110000"],
-    T:["1111111","1111111","1111111","0011100","0011100","0011100","0011100"],
-    E:["1111111","1111111","1110000","1111110","1111110","1110000","1111111"],
-    R:["1111110","1111111","1110011","1111110","1111100","1111110","1110011"],
-    N:["1110011","1111011","1111111","1111111","1101111","1100111","1100011"],
-    O:["0111110","1111111","1110011","1110011","1110011","1111111","0111110"],
-    V:["1110011","1110011","1110011","1110011","1111111","0111110","0011100"],
-  };
-
-  const white="#ffffff";
-  let cursor=x;
-
-  for(const ch of text){
-    const g=glyphs[ch];
-    if(!g){cursor+=scale*8;continue;}
-    for(let row=0;row<g.length;row++){
-      for(let col=0;col<g[row].length;col++){
-        if(g[row][col]==="1"){
-          c.fillStyle=white;
-          c.fillRect(
-            Math.round(cursor+col*scale),
-            Math.round(y+row*scale),
-            scale,
-            scale
-          );
-        }
-      }
-    }
-    cursor+=scale*8+scale*0.8;
-  }
-}
-function drawTitle(_now:number) {
-  // The title is intentionally rendered at full resolution.
-  // The global low-resolution world pipeline was making the logo look like a checker/grid.
-  const width=1600;
-  const height=900;
-  if(titleCanvas.width!==width || titleCanvas.height!==height){
-    titleCanvas.width=width;
-    titleCanvas.height=height;
-  }
-  const c=titleCtx;
-  c.setTransform(1,0,0,1,0,0);
-  c.imageSmoothingEnabled=false;
-
-  // Absolutely flat title card: no texture, grid, pattern, horizon or decorative pixels.
-  c.fillStyle="#000";
-  c.fillRect(0,0,width,height);
-
-  // No bitmap cells, no canvas lettering. The title logo is rendered as one solid DOM word.
-
-
-  c.textAlign="center";
-  c.fillStyle="#8a8a8a";
-  c.font='700 15px "Courier New", monospace';
-  c.fillText("THE WORLD WENT QUIET",800,470);
-
-  c.fillStyle="#454545";
-  c.font='11px "Courier New", monospace';
-  c.fillText("CHAPTER 01  /  THE MORNING THAT NEVER CAME",800,500);
-}
 function drawIntro(now:number) {
   const scale = resizeCanvas(introCanvas,1600,900);
   introCtx.setTransform(scale.sx,0,0,scale.sy,0,0);
@@ -623,7 +567,6 @@ document.querySelectorAll<HTMLButtonElement>(".commands button").forEach(button 
 let previous=performance.now();
 function loop(now:number) {
   const dt=Math.min(.033,(now-previous)/1000); previous=now;
-  if(scene==="title") drawTitle(now);
   if(scene==="intro") drawIntro(now);
   if(scene==="world") { updateWorld(dt); drawWorld(now); }
   if(scene==="battle" && battleStarted) drawBattle(now,dt);
