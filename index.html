@@ -793,14 +793,25 @@
 #title-screen.title .primary-button{
   position:relative!important;
   z-index:9999!important;
+  display:flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  visibility:visible!important;
+  opacity:1!important;
   pointer-events:auto!important;
   margin:48px 0 0!important;
-  min-width:160px!important;height:48px!important;
-  padding:0 24px!important;border:0!important;
-  background:transparent!important;color:#fff!important;
+  min-width:180px!important;height:52px!important;
+  padding:0 28px!important;
+  border:1px solid rgba(255,255,255,.72)!important;
+  border-radius:0!important;
+  background:#000!important;
+  color:#fff!important;
   font-family:"Courier New",monospace!important;
-  font-size:13px!important;font-weight:700!important;
-  letter-spacing:.18em!important;box-shadow:none!important;
+  font-size:15px!important;font-weight:700!important;
+  letter-spacing:.2em!important;
+  line-height:1!important;
+  box-shadow:none!important;
+  cursor:pointer!important;
 }
 #title-screen.title .primary-button::before{content:"▶";position:absolute;left:0;top:50%;transform:translate(-100%,-50%);padding-right:12px;font-size:10px;opacity:0}
 #title-screen.title .primary-button:hover::before{opacity:1}
