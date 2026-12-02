@@ -242,6 +242,11 @@ window.addEventListener("keydown", event => {
     keys.add(key);
     return;
   }
+  if (scene === "intro" && (event.key === "Enter" || event.key === " ")) {
+    event.preventDefault();
+    go("world");
+    return;
+  }
   if (scene === "world") {
     if (["w","a","s","d","arrowup","arrowdown","arrowleft","arrowright"].includes(key)) {
       event.preventDefault();
