@@ -791,6 +791,8 @@
   letter-spacing:.18em!important;
 }
 #title-screen.title .primary-button{
+  position:relative!important;
+  z-index:9999!important;
   pointer-events:auto!important;
   margin:48px 0 0!important;
   min-width:160px!important;height:48px!important;
@@ -835,7 +837,7 @@
 </svg>
     <div class="title-subtitle">THE WORLD WENT QUIET</div>
     <div class="title-chapter">CHAPTER 01 / THE MORNING THAT NEVER CAME</div>
-    <button id="start" type="button" class="primary-button" onclick="handleConfirmKey()">BEGIN</button>
+    <button id="start" type="button" class="primary-button">BEGIN</button>
   </div>
   <div class="legacy-title-menu" aria-hidden="true">
     <div class="title-menu-item selected" data-idx="0"><span>BEGIN</span></div>
@@ -4410,16 +4412,29 @@ document.getElementById('audio-toggle').addEventListener('click', (e) => {
     e.target.textContent = isOn ? '♪ SOUND: ON [M]' : '♪ SOUND: OFF [M]';
 });
 
-document.getElementById('start').addEventListener('click', (event) => {
-    event.preventDefault();
-    event.stopPropagation();
+function beginAFTERNOVA() {
     titleScreen.menuIndex = 0;
     titleScreen.helpOpen = false;
-    try { sound.init(); } catch (e) {}
     gameState.player = defaultPlayerState();
     gameState.story = defaultStoryState();
-    startPrologue();
-});
+    switchScreen('prologue');
+    try { sound.init(); } catch (e) {}
+    sound.playBgm('prologue');
+    prologue.ctx = prologue.canvas.getContext('2d');
+    prologue.slideIndex = 0;
+    prologue.animFrame = 0;
+    showPrologueSlide();
+    if (prologue.loopId) cancelAnimationFrame(prologue.loopId);
+    prologueLoop();
+}
+window.beginAFTERNOVA = beginAFTERNOVA;
+
+document.getElementById('start').addEventListener('pointerdown', (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    beginAFTERNOVA();
+}, true);
+document.getElementById('start').onclick = null;
 document.getElementById('pad-toggle').addEventListener('click', () => {
     document.getElementById('mobile-controls').classList.toggle('force-show');
 });
