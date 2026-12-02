@@ -291,39 +291,107 @@ function moveTouch(key:string) {
   setTimeout(() => keys.delete(key), 45);
 }
 
+function drawPixelLogo(
+  c: CanvasRenderingContext2D,
+  text: string,
+  x: number,
+  y: number,
+  scale: number,
+) {
+  const glyphs: Record<string, string[]> = {
+    A: ["01110","10001","10001","11111","10001","10001","10001"],
+    F: ["11111","10000","10000","11110","10000","10000","10000"],
+    T: ["11111","00100","00100","00100","00100","00100","00100"],
+    E: ["11111","10000","10000","11110","10000","10000","11111"],
+    R: ["11110","10001","10001","11110","10100","10010","10001"],
+    N: ["10001","11001","10101","10011","10001","10001","10001"],
+    O: ["01110","10001","10001","10001","10001","10001","01110"],
+    V: ["10001","10001","10001","10001","10001","01010","00100"],
+  };
+
+  const gap = scale;
+  let cursor = x;
+  const shadow = "#777";
+  const white = "#f5f5f5";
+
+  // Hard offset shadow gives the logo the chunky, old-school pixel silhouette.
+  for (const ch of text) {
+    const glyph = glyphs[ch];
+    if (!glyph) { cursor += scale * 6; continue; }
+    for (let row = 0; row < glyph.length; row++) {
+      for (let col = 0; col < glyph[row].length; col++) {
+        if (glyph[row][col] === "1") {
+          c.fillStyle = shadow;
+          c.fillRect(cursor + col * scale + scale * .18, y + row * scale + scale * .18, scale, scale);
+        }
+      }
+    }
+    cursor += scale * 6;
+  }
+
+  cursor = x;
+  for (const ch of text) {
+    const glyph = glyphs[ch];
+    if (!glyph) { cursor += scale * 6; continue; }
+    for (let row = 0; row < glyph.length; row++) {
+      for (let col = 0; col < glyph[row].length; col++) {
+        if (glyph[row][col] === "1") {
+          c.fillStyle = white;
+          c.fillRect(cursor + col * scale, y + row * scale, scale, scale);
+        }
+      }
+    }
+    cursor += scale * 6;
+  }
+
+  // Original red core mark: deliberately not the Undertale heart silhouette.
+  const markX = x + scale * 6 * 4 + scale * 2;
+  const markY = y + scale * 2;
+  c.fillStyle = "#e43b3b";
+  c.fillRect(markX, markY + scale, scale, scale);
+  c.fillRect(markX + scale, markY, scale, scale);
+  c.fillRect(markX + scale * 2, markY + scale, scale, scale);
+  c.fillRect(markX + scale, markY + scale * 2, scale, scale);
+}
+
 function drawTitle(now:number) {
   const scale = resizeCanvas(titleCanvas, 1600, 900);
   titleCtx.setTransform(scale.sx,0,0,scale.sy,0,0);
   const c = titleCtx;
 
-  // Restrained pixel-RPG title screen: black field, hard edges, sparse stars.
   c.fillStyle = "#000";
   c.fillRect(0,0,1600,900);
 
-  const twinkle = Math.floor(now / 180) % 3;
-  for (let i=0; i<54; i++) {
+  const twinkle = Math.floor(now / 240) % 4;
+  for (let i=0; i<42; i++) {
     const x = (i * 277 + 41) % 1600;
-    const y = (i * 113 + 23) % 690;
-    const size = i % 11 === twinkle ? 3 : 2;
-    c.fillStyle = i % 7 === 0 ? "#fff" : "#777";
+    const y = (i * 113 + 23) % 720;
+    const size = i % 13 === twinkle ? 3 : 2;
+    c.fillStyle = i % 8 === 0 ? "#ddd" : "#555";
     c.fillRect(x,y,size,size);
   }
 
-  // Original emblem beneath the logo.
+  // Large hand-authored pixel logo, centered like a classic 2D RPG title screen.
+  const logoScale = 20;
+  const logoWidth = 9 * logoScale * 6 - logoScale;
+  drawPixelLogo(c, "AFTERNOVA", (1600 - logoWidth) / 2, 318, logoScale);
+
+  // Tiny original emblem under the logo.
   const cx = 800;
-  const cy = 620;
+  const cy = 520;
   c.fillStyle = "#fff";
-  c.fillRect(cx-34,cy-3,68,6);
-  c.fillRect(cx-3,cy-34,6,68);
+  c.fillRect(cx-32,cy-3,64,6);
+  c.fillRect(cx-3,cy-32,6,64);
   c.fillStyle = "#000";
-  c.fillRect(cx-16,cy-16,32,32);
+  c.fillRect(cx-15,cy-15,30,30);
   c.fillStyle = "#fff";
   c.fillRect(cx-2,cy-2,4,4);
 
-  const drift = Math.sin(now / 1200) * 3;
-  c.fillStyle = "#fff";
-  c.fillRect(118,735+drift,4,4);
-  c.fillRect(1482,735-drift,4,4);
+  const blink = Math.floor(now / 500) % 2 === 0;
+  if (blink) {
+    c.fillStyle = "#fff";
+    c.fillRect(796, 600, 8, 8);
+  }
 }
 function drawIntro(now:number) {
   const scale = resizeCanvas(introCanvas,1600,900);
