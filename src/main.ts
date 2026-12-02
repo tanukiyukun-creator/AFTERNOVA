@@ -349,10 +349,8 @@ function drawTitle(_now:number) {
   c.fillStyle="#000";
   c.fillRect(0,0,width,height);
 
-  // Solid white bitmap lettering.
-  const logoScale=15;
-  const logoWidth=(logoScale*8+logoScale*0.8)*9-logoScale*0.8;
-  drawPixelLogo(c,"AFTERNOVA",(width-logoWidth)/2,255,logoScale);
+  // No bitmap cells, no canvas lettering. The title logo is rendered as one solid DOM word.
+
 
   c.textAlign="center";
   c.fillStyle="#8a8a8a";
