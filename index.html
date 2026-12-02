@@ -4413,19 +4413,46 @@ document.getElementById('audio-toggle').addEventListener('click', (e) => {
 });
 
 function beginAFTERNOVA() {
-    titleScreen.menuIndex = 0;
-    titleScreen.helpOpen = false;
-    gameState.player = defaultPlayerState();
-    gameState.story = defaultStoryState();
-    switchScreen('prologue');
+    // BEGIN must never depend on title-menu state or audio initialization.
+    // Move to the prologue first, then initialize optional systems defensively.
+    const title = document.getElementById('title-screen');
+    const prologueScreen = document.getElementById('prologue-screen');
+
+    if (title) title.classList.remove('active');
+    if (prologueScreen) prologueScreen.classList.add('active');
+
+    try {
+        if (typeof gameState !== 'undefined') gameState.screen = 'prologue';
+    } catch (e) {}
+
+    try {
+        if (typeof titleScreen !== 'undefined') {
+            titleScreen.menuIndex = 0;
+            titleScreen.helpOpen = false;
+        }
+    } catch (e) {}
+
+    try {
+        if (typeof gameState !== 'undefined') {
+            gameState.player = defaultPlayerState();
+            gameState.story = defaultStoryState();
+        }
+    } catch (e) {}
+
     try { sound.init(); } catch (e) {}
-    sound.playBgm('prologue');
-    prologue.ctx = prologue.canvas.getContext('2d');
-    prologue.slideIndex = 0;
-    prologue.animFrame = 0;
-    showPrologueSlide();
-    if (prologue.loopId) cancelAnimationFrame(prologue.loopId);
-    prologueLoop();
+    try { sound.playBgm('prologue'); } catch (e) {}
+
+    try {
+        prologue.ctx = prologue.canvas.getContext('2d');
+        prologue.slideIndex = 0;
+        prologue.animFrame = 0;
+        showPrologueSlide();
+        if (prologue.loopId) cancelAnimationFrame(prologue.loopId);
+        prologueLoop();
+    } catch (e) {
+        // The screen transition above is intentionally kept independent.
+        console.error('AFTERNOVA prologue start error:', e);
+    }
 }
 window.beginAFTERNOVA = beginAFTERNOVA;
 
