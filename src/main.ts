@@ -332,26 +332,28 @@ function drawPixelLogo(
     cursor+=scale*8+scale*0.8;
   }
 }
-function drawTitle(now:number) {
-  const scale = resizeCanvas(titleCanvas, 1600, 900);
-  titleCtx.setTransform(scale.sx,0,0,scale.sy,0,0);
-  const c = titleCtx;
+function drawTitle(_now:number) {
+  // The title is intentionally rendered at full resolution.
+  // The global low-resolution world pipeline was making the logo look like a checker/grid.
+  const width=1600;
+  const height=900;
+  if(titleCanvas.width!==width || titleCanvas.height!==height){
+    titleCanvas.width=width;
+    titleCanvas.height=height;
+  }
+  const c=titleCtx;
+  c.setTransform(1,0,0,1,0,0);
+  c.imageSmoothingEnabled=false;
 
-  // Clean title-card composition: almost pure black, a single strong logo,
-  // and a restrained amount of supporting typography.
+  // Absolutely flat title card: no texture, grid, pattern, horizon or decorative pixels.
   c.fillStyle="#000";
-  c.fillRect(0,0,1600,900);
+  c.fillRect(0,0,width,height);
 
-  // A very faint horizon keeps the black from feeling like an empty HTML page.
-  c.fillStyle="#111";
-  c.fillRect(280,650,1040,2);
-
-  // Large, heavy white pixel logo.
-  const logoScale=17;
+  // Solid white bitmap lettering.
+  const logoScale=15;
   const logoWidth=(logoScale*8+logoScale*0.8)*9-logoScale*0.8;
-  drawPixelLogo(c,"AFTERNOVA",(1600-logoWidth)/2,255,logoScale);
+  drawPixelLogo(c,"AFTERNOVA",(width-logoWidth)/2,255,logoScale);
 
-  // Original subtitle, deliberately small and quiet.
   c.textAlign="center";
   c.fillStyle="#8a8a8a";
   c.font='700 15px "Courier New", monospace';
@@ -360,13 +362,6 @@ function drawTitle(now:number) {
   c.fillStyle="#454545";
   c.font='11px "Courier New", monospace';
   c.fillText("CHAPTER 01  /  THE MORNING THAT NEVER CAME",800,500);
-
-  // Tiny moving pixel gives the title screen a subtle living pulse.
-  const blink=Math.floor(now/500)%2===0;
-  c.fillStyle=blink ? "#fff" : "#555";
-  c.fillRect(796,550,8,8);
-
-  // The actual BEGIN control remains a crisp DOM button below the artwork.
 }
 function drawIntro(now:number) {
   const scale = resizeCanvas(introCanvas,1600,900);
