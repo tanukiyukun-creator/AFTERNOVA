@@ -4410,7 +4410,16 @@ document.getElementById('audio-toggle').addEventListener('click', (e) => {
     e.target.textContent = isOn ? '♪ SOUND: ON [M]' : '♪ SOUND: OFF [M]';
 });
 
-document.getElementById('start').addEventListener('click', () => handleConfirmKey());
+document.getElementById('start').addEventListener('click', (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    titleScreen.menuIndex = 0;
+    titleScreen.helpOpen = false;
+    try { sound.init(); } catch (e) {}
+    gameState.player = defaultPlayerState();
+    gameState.story = defaultStoryState();
+    startPrologue();
+});
 document.getElementById('pad-toggle').addEventListener('click', () => {
     document.getElementById('mobile-controls').classList.toggle('force-show');
 });
