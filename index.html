@@ -920,6 +920,26 @@ body:has(#start-toggle:checked) #prologue-screen{
 <body>
 
 <input id="start-toggle" type="checkbox" aria-hidden="true">
+<script>
+/* AFTERNOVA input fallback: runs independently from the main game script. */
+window.AFTERNOVA_SAFE_START = function(){
+  var t=document.getElementById('title-screen'), p=document.getElementById('prologue-screen');
+  if(t) t.classList.remove('active');
+  if(p) p.classList.add('active');
+  try { if(typeof window.beginAFTERNOVA==='function') window.beginAFTERNOVA(); } catch(e) {}
+  return false;
+};
+window.AFTERNOVA_SAFE_SKIP = function(){
+  var p=document.getElementById('prologue-screen'), f=document.getElementById('field-screen');
+  if(p) p.classList.remove('active');
+  if(f) f.classList.add('active');
+  try {
+    if(typeof window.finishPrologue==='function') window.finishPrologue();
+    else if(typeof window.initField==='function') window.initField(0,306,382);
+  } catch(e) {}
+  return false;
+};
+</script>
 <div id="game-wrapper">
     <!-- 右上ツールバー -->
     <div id="top-controls">
@@ -940,7 +960,8 @@ body:has(#start-toggle:checked) #prologue-screen{
 </svg>
     <div class="title-subtitle">THE WORLD WENT QUIET</div>
     <div class="title-chapter">CHAPTER 01 / THE MORNING THAT NEVER CAME</div>
-    <label id="start" for="start-toggle" class="primary-button" role="button" tabindex="0" aria-label="AFTERNOVAを開始">START</label>
+    <button id="start" type="button" class="primary-button" aria-label="AFTERNOVAを開始"
+  onclick="return window.AFTERNOVA_SAFE_START ? window.AFTERNOVA_SAFE_START() : false;">START</button>
   </div>
   <div class="legacy-title-menu" aria-hidden="true">
     <div class="title-menu-item selected" data-idx="0"><span>BEGIN</span></div>
@@ -1016,7 +1037,8 @@ document.addEventListener('keydown', function (event) {
         <div id="prologue-text-box"></div>
         <div id="prologue-footer">
             <span>[Z / Enter / クリック] 次へ</span>
-            <button id="prologue-skip-btn">スキップ [Esc]</button>
+            <button id="prologue-skip-btn" type="button"
+  onclick="return window.AFTERNOVA_SAFE_SKIP ? window.AFTERNOVA_SAFE_SKIP() : false;">スキップ [Esc]</button>
         </div>
     </div>
 
@@ -4617,16 +4639,10 @@ window.beginAFTERNOVA = beginAFTERNOVA;
 // iPad/Safari: do not cancel the label's native click/default action.
 // The native checkbox fallback handles the screen transition even if another handler fails.
 document.getElementById('start').addEventListener('click', () => {
-    try { beginAFTERNOVA(); } catch (e) { console.error('START error:', e); }
+    try { window.AFTERNOVA_SAFE_START(); } catch (e) {}
 }, false);
 
-const startToggle = document.getElementById('start-toggle');
-if (startToggle) {
-    startToggle.addEventListener('change', () => {
-        if (!startToggle.checked) return;
-        try { beginAFTERNOVA(); } catch (e) { console.error('START change error:', e); }
-    });
-}
+/* Native checkbox fallback is no longer needed; START uses an independent handler. */
 document.getElementById('pad-toggle').addEventListener('click', () => {
     document.getElementById('mobile-controls').classList.toggle('force-show');
 });
@@ -4655,7 +4671,7 @@ if (prologueSkipBtn) {
     const skipPrologue = (e) => {
         e.preventDefault();
         e.stopPropagation();
-        try { finishPrologue(); } catch (err) { console.error('PROLOGUE SKIP error:', err); }
+        try { window.AFTERNOVA_SAFE_SKIP(); } catch (err) { console.error('PROLOGUE SKIP error:', err); }
     };
     prologueSkipBtn.addEventListener('pointerup', skipPrologue, { passive: false });
 }
