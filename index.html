@@ -825,6 +825,61 @@
   #title-screen.title .primary-button{-webkit-tap-highlight-color:transparent;touch-action:manipulation;-webkit-user-select:none;user-select:none;cursor:pointer!important}
 #title-screen.title .primary-button{margin-top:36px!important;height:46px!important}
 }
+/* iPad START screen: keep the control large, simple, and above every title layer. */
+#title-screen.title .title-overlay{
+  position:absolute!important;
+  inset:0!important;
+  z-index:1000!important;
+  pointer-events:none!important;
+  justify-content:center!important;
+  padding:0 20px!important;
+  gap:0!important;
+}
+#title-screen.title .title-logo{
+  width:min(92%,900px)!important;
+  height:auto!important;
+  flex:0 0 auto!important;
+}
+#title-screen.title .title-subtitle{margin-top:22px!important}
+#title-screen.title .title-chapter{margin-top:8px!important}
+#title-screen.title .primary-button{
+  position:relative!important;
+  z-index:1001!important;
+  display:flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  pointer-events:auto!important;
+  touch-action:manipulation!important;
+  -webkit-tap-highlight-color:transparent!important;
+  -webkit-appearance:none!important;
+  appearance:none!important;
+  min-width:220px!important;
+  min-height:64px!important;
+  margin-top:38px!important;
+  padding:0 34px!important;
+  border:2px solid #fff!important;
+  border-radius:2px!important;
+  background:#000!important;
+  color:#fff!important;
+  font-family:"Courier New",monospace!important;
+  font-size:18px!important;
+  font-weight:900!important;
+  letter-spacing:.28em!important;
+  line-height:1!important;
+  opacity:1!important;
+  visibility:visible!important;
+  cursor:pointer!important;
+}
+#title-screen.title .primary-button:active{background:#fff!important;color:#000!important}
+@media(pointer:coarse),(max-width:800px){
+  #title-screen.title .title-logo{width:92%!important}
+  #title-screen.title .primary-button{
+    min-width:240px!important;
+    min-height:70px!important;
+    margin-top:34px!important;
+    font-size:19px!important;
+  }
+}
 </style>
 </head>
 <body>
@@ -849,7 +904,7 @@
 </svg>
     <div class="title-subtitle">THE WORLD WENT QUIET</div>
     <div class="title-chapter">CHAPTER 01 / THE MORNING THAT NEVER CAME</div>
-    <button id="start" type="button" class="primary-button" onclick="document.getElementById('title-screen').classList.remove('active');document.getElementById('prologue-screen').classList.add('active');return false;" onpointerdown="document.getElementById('title-screen').classList.remove('active');document.getElementById('prologue-screen').classList.add('active');return false;" ontouchend="event.preventDefault();document.getElementById('title-screen').classList.remove('active');document.getElementById('prologue-screen').classList.add('active');return false;">BEGIN</button>
+    <button id="start" type="button" class="primary-button" aria-label="AFTERNOVAを開始" onclick="return window.AFTERNOVA_START ? window.AFTERNOVA_START() : false;" ontouchstart="event.preventDefault();" ontouchend="event.preventDefault(); return window.AFTERNOVA_START ? window.AFTERNOVA_START() : false;">START</button>
   </div>
   <div class="legacy-title-menu" aria-hidden="true">
     <div class="title-menu-item selected" data-idx="0"><span>BEGIN</span></div>
@@ -862,6 +917,29 @@
     <button id="close-help-btn" class="retro-btn">もどる</button>
   </div>
 </div>
+
+<script>
+/* iPad-safe START: this tiny boot path is independent of the main game runtime. */
+window.AFTERNOVA_START = function () {
+    var title = document.getElementById('title-screen');
+    var prologue = document.getElementById('prologue-screen');
+    if (!title || !prologue) return false;
+
+    title.classList.remove('active');
+    title.style.display = 'none';
+    prologue.classList.add('active');
+    prologue.style.display = 'flex';
+
+    try {
+        if (typeof window.beginAFTERNOVA === 'function') {
+            window.setTimeout(function () {
+                try { window.beginAFTERNOVA(); } catch (e) {}
+            }, 0);
+        }
+    } catch (e) {}
+    return false;
+};
+</script>
 
 <script>
 /* BEGIN boot bridge: independent of the large game script below. */
