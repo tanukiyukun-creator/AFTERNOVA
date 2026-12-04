@@ -880,21 +880,6 @@
     font-size:19px!important;
   }
 }
-/* HARD FALLBACK: iPad can switch screens with native HTML/CSS even if JS fails. */
-#start-toggle{
-  position:fixed!important;
-  width:1px!important;
-  height:1px!important;
-  opacity:0!important;
-  pointer-events:none!important;
-}
-body:has(#start-toggle:checked) #title-screen{
-  display:none!important;
-}
-body:has(#start-toggle:checked) #prologue-screen{
-  display:flex!important;
-  z-index:500!important;
-}
 #title-screen.title .primary-button{
   cursor:pointer!important;
   pointer-events:auto!important;
@@ -915,55 +900,10 @@ body:has(#start-toggle:checked) #prologue-screen{
   position:relative!important;
   z-index:9998!important;
 }
-
-/* /* AFTERNOVA NATIVE START: CSS-only fallback for iPad/Safari */ */
-#start-toggle:checked ~ #game-wrapper #title-screen{display:none!important;}
-#start-toggle:checked ~ #game-wrapper #prologue-screen{display:flex!important;z-index:500!important;}
-#start-toggle:checked ~ #game-wrapper #top-controls{display:none!important;}
-#start.primary-button{cursor:pointer!important;pointer-events:auto!important;}
 </style>
 </head>
 <body>
 
-<input id="start-toggle" type="checkbox" aria-hidden="true">
-<script>
-/* AFTERNOVA input fallback: runs independently from the main game script. */
-window.AFTERNOVA_SAFE_START = function(){
-  var t=document.getElementById('title-screen'), p=document.getElementById('prologue-screen');
-  if(t) t.classList.remove('active');
-  if(p) p.classList.add('active');
-  try { if(typeof window.beginAFTERNOVA==='function') window.beginAFTERNOVA(); } catch(e) {}
-  return false;
-};
-window.AFTERNOVA_SAFE_FIELD = function(){
-  var screens=document.querySelectorAll('.screen');
-  screens.forEach(function(el){ el.classList.remove('active'); el.style.display='none'; });
-  var p=document.getElementById('prologue-screen');
-  var f=document.getElementById('field-screen');
-  if(p) p.style.display='none';
-  if(f){
-    f.classList.add('active');
-    f.style.display='flex';
-  }
-  try {
-    if(typeof gameState !== 'undefined') gameState.screen='field';
-  } catch(e) {}
-  try {
-    if(typeof prologue !== 'undefined' && prologue.loopId) cancelAnimationFrame(prologue.loopId);
-  } catch(e) {}
-  try {
-    if(typeof window.finishPrologue==='function') window.finishPrologue();
-    else if(typeof window.initField==='function') window.initField(0,306,382);
-  } catch(e) {
-    console.error('AFTERNOVA field start error:', e);
-  }
-  return false;
-};
-window.AFTERNOVA_SAFE_SKIP = function(e){
-  if(e){ e.preventDefault(); e.stopPropagation(); }
-  return window.AFTERNOVA_SAFE_FIELD();
-};
-</script>
 <div id="game-wrapper">
     <!-- 右上ツールバー -->
     <div id="top-controls">
@@ -984,7 +924,7 @@ window.AFTERNOVA_SAFE_SKIP = function(e){
 </svg>
     <div class="title-subtitle">THE WORLD WENT QUIET</div>
     <div class="title-chapter">CHAPTER 01 / THE MORNING THAT NEVER CAME</div>
-    <label id="start" class="primary-button" for="start-toggle" role="button" tabindex="0" aria-label="AFTERNOVAを開始">START</label>
+    <button id="start" type="button" class="primary-button" aria-label="AFTERNOVAを開始">START</button>
   </div>
   <div class="legacy-title-menu" aria-hidden="true">
     <div class="title-menu-item selected" data-idx="0"><span>BEGIN</span></div>
@@ -997,61 +937,6 @@ window.AFTERNOVA_SAFE_SKIP = function(e){
     <button id="close-help-btn" class="retro-btn">もどる</button>
   </div>
 </div>
-
-<script>
-/* iPad-safe START: this tiny boot path is independent of the main game runtime. */
-window.AFTERNOVA_START = function () {
-    var title = document.getElementById('title-screen');
-    var prologue = document.getElementById('prologue-screen');
-    if (!title || !prologue) return false;
-
-    title.classList.remove('active');
-    title.style.display = 'none';
-    prologue.classList.add('active');
-    prologue.style.display = 'flex';
-
-    try {
-        if (typeof window.beginAFTERNOVA === 'function') {
-            window.setTimeout(function () {
-                try { window.beginAFTERNOVA(); } catch (e) {}
-            }, 0);
-        }
-    } catch (e) {}
-    return false;
-};
-</script>
-
-<script>
-/* BEGIN boot bridge: independent of the large game script below. */
-window.AFTERNOVA_BOOT = function () {
-    var title = document.getElementById('title-screen');
-    var prologue = document.getElementById('prologue-screen');
-    if (!title || !prologue) return false;
-
-    title.classList.remove('active');
-    prologue.classList.add('active');
-
-    /* Let the full game runtime take over when available. */
-    window.setTimeout(function () {
-        try {
-            if (typeof window.beginAFTERNOVA === 'function') {
-                window.beginAFTERNOVA();
-            }
-        } catch (err) {
-            console.error('AFTERNOVA BEGIN error:', err);
-        }
-    }, 0);
-    return false;
-};
-
-/* Keyboard BEGIN must use the same guaranteed bridge. */
-document.addEventListener('keydown', function (event) {
-    if (event.key === 'Enter' && document.getElementById('title-screen')?.classList.contains('active')) {
-        event.preventDefault();
-        window.AFTERNOVA_BOOT();
-    }
-}, true);
-</script>
 
     <!-- 2. 6幕シネマティック・プロローグ画面 -->
     <div id="prologue-screen" class="screen">
@@ -1987,36 +1872,15 @@ function advancePrologue() {
 }
 
 function finishPrologue() {
-    // Prologue -> field is a hard transition: never leave the player on the cinema screen.
-    try {
-        if (prologue.loopId) cancelAnimationFrame(prologue.loopId);
-    } catch (e) {}
-
-    const screens = document.querySelectorAll('.screen');
-    screens.forEach(el => {
-        el.classList.remove('active');
-        el.style.display = 'none';
-    });
-
-    const fieldScreen = document.getElementById('field-screen');
-    if (fieldScreen) {
-        fieldScreen.classList.add('active');
-        fieldScreen.style.display = 'flex';
+    if (prologue.loopId) {
+        cancelAnimationFrame(prologue.loopId);
+        prologue.loopId = null;
     }
 
-    gameState.screen = 'field';
-    try {
-        initField(0, 306, 382);
-    } catch (e) {
-        console.error('finishPrologue/initField error:', e);
-        try {
-            field.ctx = field.canvas.getContext('2d');
-            fieldLoop();
-        } catch (fieldError) {
-            console.error('field fallback error:', fieldError);
-        }
-    }
+    switchScreen('field');
+    initField(0, 306, 382);
 }
+
 window.finishPrologue = finishPrologue;
 
 /**
@@ -4644,54 +4508,34 @@ document.getElementById('audio-toggle').addEventListener('click', (e) => {
 });
 
 function beginAFTERNOVA() {
-    // BEGIN must never depend on title-menu state or audio initialization.
-    // Move to the prologue first, then initialize optional systems defensively.
+    // Single, deterministic title -> prologue transition.
     const title = document.getElementById('title-screen');
     const prologueScreen = document.getElementById('prologue-screen');
 
     if (title) title.classList.remove('active');
     if (prologueScreen) prologueScreen.classList.add('active');
 
-    try {
-        if (typeof gameState !== 'undefined') gameState.screen = 'prologue';
-    } catch (e) {}
+    gameState.screen = 'prologue';
+    gameState.player = defaultPlayerState();
+    gameState.story = defaultStoryState();
+    titleScreen.menuIndex = 0;
+    titleScreen.helpOpen = false;
 
-    try {
-        if (typeof titleScreen !== 'undefined') {
-            titleScreen.menuIndex = 0;
-            titleScreen.helpOpen = false;
-        }
-    } catch (e) {}
+    sound.init();
+    sound.playBgm('prologue');
 
-    try {
-        if (typeof gameState !== 'undefined') {
-            gameState.player = defaultPlayerState();
-            gameState.story = defaultStoryState();
-        }
-    } catch (e) {}
+    prologue.ctx = prologue.canvas.getContext('2d');
+    prologue.slideIndex = 0;
+    prologue.animFrame = 0;
+    showPrologueSlide();
 
-    try { sound.init(); } catch (e) {}
-    try { sound.playBgm('prologue'); } catch (e) {}
-
-    try {
-        prologue.ctx = prologue.canvas.getContext('2d');
-        prologue.slideIndex = 0;
-        prologue.animFrame = 0;
-        showPrologueSlide();
-        if (prologue.loopId) cancelAnimationFrame(prologue.loopId);
-        prologueLoop();
-    } catch (e) {
-        // The screen transition above is intentionally kept independent.
-        console.error('AFTERNOVA prologue start error:', e);
-    }
+    if (prologue.loopId) cancelAnimationFrame(prologue.loopId);
+    prologueLoop();
 }
+
 window.beginAFTERNOVA = beginAFTERNOVA;
 
-// iPad/Safari: do not cancel the label's native click/default action.
-// The native checkbox fallback handles the screen transition even if another handler fails.
-document.getElementById('start').addEventListener('click', () => {
-    try { window.AFTERNOVA_SAFE_START(); } catch (e) {}
-}, false);
+document.getElementById('start').addEventListener('click', beginAFTERNOVA);
 
 /* Native checkbox fallback is no longer needed; START uses an independent handler. */
 document.getElementById('pad-toggle').addEventListener('click', () => {
@@ -4718,14 +4562,11 @@ const prologueScreenEl = document.getElementById('prologue-screen');
 const prologueSkipBtn = document.getElementById('prologue-skip-btn');
 
 if (prologueSkipBtn) {
-    // iPad/Safari: skip directly calls the independent field bridge.
-    const skipPrologue = (e) => {
+    prologueSkipBtn.addEventListener('click', (e) => {
         e.preventDefault();
         e.stopPropagation();
-        try { window.AFTERNOVA_SAFE_SKIP(e); } catch (err) { console.error('PROLOGUE SKIP error:', err); }
-    };
-    prologueSkipBtn.addEventListener('pointerup', skipPrologue, { passive: false });
-    prologueSkipBtn.addEventListener('click', skipPrologue, { passive: false });
+        finishPrologue();
+    });
 }
 
 if (prologueScreenEl) {
@@ -4784,40 +4625,6 @@ document.querySelectorAll('.v-btn').forEach(btn => {
 window.onload = () => {
     initTitleScreen();
 };
-</script>
-
-<script>
-/* AFTERNOVA HARD BOOT: title screen must never trap the player. */
-/* This boot layer is intentionally independent of the large game script. */
-(function () {
-  var started = false;
-  function forceStart() {
-    if (started) return;
-    var title = document.getElementById('title-screen');
-    var prologue = document.getElementById('prologue-screen');
-    if (!title || !prologue) return;
-    if (!title.classList.contains('active') && getComputedStyle(title).display === 'none') return;
-    started = true;
-    title.classList.remove('active');
-    prologue.classList.add('active');
-    try { if (typeof window.beginAFTERNOVA === 'function') window.beginAFTERNOVA(); } catch (e) { console.error(e); }
-  }
-  window.AFTERNOVA_FORCE_START = forceStart;
-  document.addEventListener('pointerdown', function () {
-    var title = document.getElementById('title-screen');
-    if (title && title.classList.contains('active')) forceStart();
-  }, true);
-  document.addEventListener('click', function () {
-    var title = document.getElementById('title-screen');
-    if (title && title.classList.contains('active')) forceStart();
-  }, true);
-  window.addEventListener('load', function () {
-    setTimeout(function () {
-      var title = document.getElementById('title-screen');
-      if (title && title.classList.contains('active')) forceStart();
-    }, 1200);
-  });
-})();
 </script>
 
 </body>
