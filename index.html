@@ -880,10 +880,32 @@
     font-size:19px!important;
   }
 }
+/* HARD FALLBACK: iPad can switch screens with native HTML/CSS even if JS fails. */
+#start-toggle{
+  position:fixed!important;
+  width:1px!important;
+  height:1px!important;
+  opacity:0!important;
+  pointer-events:none!important;
+}
+body:has(#start-toggle:checked) #title-screen{
+  display:none!important;
+}
+body:has(#start-toggle:checked) #prologue-screen{
+  display:flex!important;
+  z-index:500!important;
+}
+#title-screen.title .primary-button{
+  cursor:pointer!important;
+  pointer-events:auto!important;
+  -webkit-tap-highlight-color:transparent!important;
+  touch-action:manipulation!important;
+}
 </style>
 </head>
 <body>
 
+<input id="start-toggle" type="checkbox" aria-hidden="true">
 <div id="game-wrapper">
     <!-- 右上ツールバー -->
     <div id="top-controls">
@@ -904,7 +926,7 @@
 </svg>
     <div class="title-subtitle">THE WORLD WENT QUIET</div>
     <div class="title-chapter">CHAPTER 01 / THE MORNING THAT NEVER CAME</div>
-    <button id="start" type="button" class="primary-button" aria-label="AFTERNOVAを開始" onclick="return window.AFTERNOVA_START ? window.AFTERNOVA_START() : false;" ontouchstart="event.preventDefault();" ontouchend="event.preventDefault(); return window.AFTERNOVA_START ? window.AFTERNOVA_START() : false;">START</button>
+    <label id="start" for="start-toggle" class="primary-button" role="button" tabindex="0" aria-label="AFTERNOVAを開始">START</label>
   </div>
   <div class="legacy-title-menu" aria-hidden="true">
     <div class="title-menu-item selected" data-idx="0"><span>BEGIN</span></div>
