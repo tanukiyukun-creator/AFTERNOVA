@@ -822,7 +822,8 @@
   #title-screen.title .title-logo{width:88%!important}
   #title-screen.title .title-subtitle{margin-top:24px!important;font-size:clamp(9px,2.2vw,14px)!important;letter-spacing:.18em!important}
   #title-screen.title .title-chapter{font-size:7px!important}
-  #title-screen.title .primary-button{margin-top:36px!important;height:46px!important}
+  #title-screen.title .primary-button{-webkit-tap-highlight-color:transparent;touch-action:manipulation;-webkit-user-select:none;user-select:none;cursor:pointer!important}
+#title-screen.title .primary-button{margin-top:36px!important;height:46px!important}
 }
 </style>
 </head>
@@ -848,7 +849,7 @@
 </svg>
     <div class="title-subtitle">THE WORLD WENT QUIET</div>
     <div class="title-chapter">CHAPTER 01 / THE MORNING THAT NEVER CAME</div>
-    <button id="start" type="button" class="primary-button" onclick="document.getElementById('title-screen').classList.remove('active');document.getElementById('prologue-screen').classList.add('active');return false;" onpointerdown="document.getElementById('title-screen').classList.remove('active');document.getElementById('prologue-screen').classList.add('active');">BEGIN</button>
+    <button id="start" type="button" class="primary-button" onclick="document.getElementById('title-screen').classList.remove('active');document.getElementById('prologue-screen').classList.add('active');return false;" onpointerdown="document.getElementById('title-screen').classList.remove('active');document.getElementById('prologue-screen').classList.add('active');return false;" ontouchend="event.preventDefault();document.getElementById('title-screen').classList.remove('active');document.getElementById('prologue-screen').classList.add('active');return false;">BEGIN</button>
   </div>
   <div class="legacy-title-menu" aria-hidden="true">
     <div class="title-menu-item selected" data-idx="0"><span>BEGIN</span></div>
