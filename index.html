@@ -4733,5 +4733,40 @@ window.onload = () => {
     initTitleScreen();
 };
 </script>
+
+<script>
+/* AFTERNOVA HARD BOOT: title screen must never trap the player. */
+/* This boot layer is intentionally independent of the large game script. */
+(function () {
+  var started = false;
+  function forceStart() {
+    if (started) return;
+    var title = document.getElementById('title-screen');
+    var prologue = document.getElementById('prologue-screen');
+    if (!title || !prologue) return;
+    if (!title.classList.contains('active') && getComputedStyle(title).display === 'none') return;
+    started = true;
+    title.classList.remove('active');
+    prologue.classList.add('active');
+    try { if (typeof window.beginAFTERNOVA === 'function') window.beginAFTERNOVA(); } catch (e) { console.error(e); }
+  }
+  window.AFTERNOVA_FORCE_START = forceStart;
+  document.addEventListener('pointerdown', function () {
+    var title = document.getElementById('title-screen');
+    if (title && title.classList.contains('active')) forceStart();
+  }, true);
+  document.addEventListener('click', function () {
+    var title = document.getElementById('title-screen');
+    if (title && title.classList.contains('active')) forceStart();
+  }, true);
+  window.addEventListener('load', function () {
+    setTimeout(function () {
+      var title = document.getElementById('title-screen');
+      if (title && title.classList.contains('active')) forceStart();
+    }, 1200);
+  });
+})();
+</script>
+
 </body>
 </html>
