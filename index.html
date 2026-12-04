@@ -901,6 +901,20 @@ body:has(#start-toggle:checked) #prologue-screen{
   -webkit-tap-highlight-color:transparent!important;
   touch-action:manipulation!important;
 }
+#prologue-screen #prologue-skip-btn{
+  position:relative!important;
+  z-index:9999!important;
+  pointer-events:auto!important;
+  touch-action:manipulation!important;
+  -webkit-tap-highlight-color:transparent!important;
+  min-width:120px!important;
+  min-height:44px!important;
+  padding:8px 14px!important;
+}
+#prologue-screen #prologue-footer{
+  position:relative!important;
+  z-index:9998!important;
+}
 </style>
 </head>
 <body>
@@ -4600,12 +4614,19 @@ function beginAFTERNOVA() {
 }
 window.beginAFTERNOVA = beginAFTERNOVA;
 
-document.getElementById('start').addEventListener('pointerdown', (event) => {
-    event.preventDefault();
-    event.stopPropagation();
-    beginAFTERNOVA();
-}, true);
-document.getElementById('start').onclick = null;
+// iPad/Safari: do not cancel the label's native click/default action.
+// The native checkbox fallback handles the screen transition even if another handler fails.
+document.getElementById('start').addEventListener('click', () => {
+    try { beginAFTERNOVA(); } catch (e) { console.error('START error:', e); }
+}, false);
+
+const startToggle = document.getElementById('start-toggle');
+if (startToggle) {
+    startToggle.addEventListener('change', () => {
+        if (!startToggle.checked) return;
+        try { beginAFTERNOVA(); } catch (e) { console.error('START change error:', e); }
+    });
+}
 document.getElementById('pad-toggle').addEventListener('click', () => {
     document.getElementById('mobile-controls').classList.toggle('force-show');
 });
@@ -4626,10 +4647,26 @@ document.querySelectorAll('.title-menu-item').forEach((item, idx) => {
 });
 
 document.getElementById('close-help-btn').addEventListener('click', () => handleCancelKey());
-document.getElementById('prologue-screen').addEventListener('click', (e) => {
-    if (e.target.id === 'prologue-skip-btn') finishPrologue();
-    else advancePrologue();
-});
+const prologueScreenEl = document.getElementById('prologue-screen');
+const prologueSkipBtn = document.getElementById('prologue-skip-btn');
+
+if (prologueSkipBtn) {
+    // Dedicated touch/pointer handler: skip must not depend on event bubbling.
+    const skipPrologue = (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        try { finishPrologue(); } catch (err) { console.error('PROLOGUE SKIP error:', err); }
+    };
+    prologueSkipBtn.addEventListener('pointerup', skipPrologue, { passive: false });
+    prologueSkipBtn.addEventListener('click', skipPrologue, { passive: false });
+}
+
+if (prologueScreenEl) {
+    prologueScreenEl.addEventListener('click', (e) => {
+        if (e.target === prologueSkipBtn) return;
+        advancePrologue();
+    });
+}
 document.getElementById('end-next-btn').addEventListener('click', () => advanceEpilogue());
 document.getElementById('retry-btn').addEventListener('click', () => returnToTitle());
 document.getElementById('field-dialog').addEventListener('click', () => interactField());
