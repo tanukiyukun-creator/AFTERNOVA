@@ -915,6 +915,12 @@ body:has(#start-toggle:checked) #prologue-screen{
   position:relative!important;
   z-index:9998!important;
 }
+
+/* /* AFTERNOVA NATIVE START: CSS-only fallback for iPad/Safari */ */
+#start-toggle:checked ~ #game-wrapper #title-screen{display:none!important;}
+#start-toggle:checked ~ #game-wrapper #prologue-screen{display:flex!important;z-index:500!important;}
+#start-toggle:checked ~ #game-wrapper #top-controls{display:none!important;}
+#start.primary-button{cursor:pointer!important;pointer-events:auto!important;}
 </style>
 </head>
 <body>
@@ -960,8 +966,7 @@ window.AFTERNOVA_SAFE_SKIP = function(){
 </svg>
     <div class="title-subtitle">THE WORLD WENT QUIET</div>
     <div class="title-chapter">CHAPTER 01 / THE MORNING THAT NEVER CAME</div>
-    <button id="start" type="button" class="primary-button" aria-label="AFTERNOVAを開始"
-  onclick="return window.AFTERNOVA_SAFE_START ? window.AFTERNOVA_SAFE_START() : false;">START</button>
+    <label id="start" class="primary-button" for="start-toggle" role="button" tabindex="0" aria-label="AFTERNOVAを開始">START</label>
   </div>
   <div class="legacy-title-menu" aria-hidden="true">
     <div class="title-menu-item selected" data-idx="0"><span>BEGIN</span></div>
