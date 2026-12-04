@@ -935,15 +935,33 @@ window.AFTERNOVA_SAFE_START = function(){
   try { if(typeof window.beginAFTERNOVA==='function') window.beginAFTERNOVA(); } catch(e) {}
   return false;
 };
-window.AFTERNOVA_SAFE_SKIP = function(){
-  var p=document.getElementById('prologue-screen'), f=document.getElementById('field-screen');
-  if(p) p.classList.remove('active');
-  if(f) f.classList.add('active');
+window.AFTERNOVA_SAFE_FIELD = function(){
+  var screens=document.querySelectorAll('.screen');
+  screens.forEach(function(el){ el.classList.remove('active'); el.style.display='none'; });
+  var p=document.getElementById('prologue-screen');
+  var f=document.getElementById('field-screen');
+  if(p) p.style.display='none';
+  if(f){
+    f.classList.add('active');
+    f.style.display='flex';
+  }
+  try {
+    if(typeof gameState !== 'undefined') gameState.screen='field';
+  } catch(e) {}
+  try {
+    if(typeof prologue !== 'undefined' && prologue.loopId) cancelAnimationFrame(prologue.loopId);
+  } catch(e) {}
   try {
     if(typeof window.finishPrologue==='function') window.finishPrologue();
     else if(typeof window.initField==='function') window.initField(0,306,382);
-  } catch(e) {}
+  } catch(e) {
+    console.error('AFTERNOVA field start error:', e);
+  }
   return false;
+};
+window.AFTERNOVA_SAFE_SKIP = function(e){
+  if(e){ e.preventDefault(); e.stopPropagation(); }
+  return window.AFTERNOVA_SAFE_FIELD();
 };
 </script>
 <div id="game-wrapper">
@@ -1969,9 +1987,37 @@ function advancePrologue() {
 }
 
 function finishPrologue() {
-    switchScreen('field');
-    initField(0, 306, 382);
+    // Prologue -> field is a hard transition: never leave the player on the cinema screen.
+    try {
+        if (prologue.loopId) cancelAnimationFrame(prologue.loopId);
+    } catch (e) {}
+
+    const screens = document.querySelectorAll('.screen');
+    screens.forEach(el => {
+        el.classList.remove('active');
+        el.style.display = 'none';
+    });
+
+    const fieldScreen = document.getElementById('field-screen');
+    if (fieldScreen) {
+        fieldScreen.classList.add('active');
+        fieldScreen.style.display = 'flex';
+    }
+
+    gameState.screen = 'field';
+    try {
+        initField(0, 306, 382);
+    } catch (e) {
+        console.error('finishPrologue/initField error:', e);
+        try {
+            field.ctx = field.canvas.getContext('2d');
+            fieldLoop();
+        } catch (fieldError) {
+            console.error('field fallback error:', fieldError);
+        }
+    }
 }
+window.finishPrologue = finishPrologue;
 
 /**
  * ============================================================================
@@ -4672,13 +4718,14 @@ const prologueScreenEl = document.getElementById('prologue-screen');
 const prologueSkipBtn = document.getElementById('prologue-skip-btn');
 
 if (prologueSkipBtn) {
-    // Dedicated touch/pointer handler: skip must not depend on event bubbling.
+    // iPad/Safari: skip directly calls the independent field bridge.
     const skipPrologue = (e) => {
         e.preventDefault();
         e.stopPropagation();
-        try { window.AFTERNOVA_SAFE_SKIP(); } catch (err) { console.error('PROLOGUE SKIP error:', err); }
+        try { window.AFTERNOVA_SAFE_SKIP(e); } catch (err) { console.error('PROLOGUE SKIP error:', err); }
     };
     prologueSkipBtn.addEventListener('pointerup', skipPrologue, { passive: false });
+    prologueSkipBtn.addEventListener('click', skipPrologue, { passive: false });
 }
 
 if (prologueScreenEl) {
