@@ -4626,5 +4626,53 @@ window.onload = () => {
 };
 </script>
 
+
+<script>
+/* AFTERNOVA independent boot layer: works even if the main game script fails to initialize. */
+(() => {
+  const boot = () => {
+    const start = document.getElementById('start');
+    const title = document.getElementById('title-screen');
+    const prologue = document.getElementById('prologue-screen');
+    const skip = document.getElementById('prologue-skip-btn');
+
+    if (start) {
+      start.addEventListener('pointerup', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (typeof window.beginAFTERNOVA === 'function') {
+          window.beginAFTERNOVA();
+          return;
+        }
+        if (title) title.classList.remove('active');
+        if (prologue) prologue.classList.add('active');
+        window.__AFTERNOVA_BOOTED = true;
+      }, {capture:true});
+    }
+
+    if (skip) {
+      skip.addEventListener('pointerup', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (typeof window.finishPrologue === 'function') {
+          window.finishPrologue();
+          return;
+        }
+        if (prologue) prologue.classList.remove('active');
+        const field = document.getElementById('field-screen');
+        if (field) field.classList.add('active');
+        window.__AFTERNOVA_BOOTED = true;
+      }, {capture:true});
+    }
+  };
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', boot, {once:true});
+  } else {
+    boot();
+  }
+})();
+</script>
+
 </body>
 </html>
